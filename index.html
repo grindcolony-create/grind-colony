@@ -116,11 +116,58 @@ if(LIVE){firebase.initializeApp(FB);fa=firebase.auth();fs=firebase.firestore()}
 const FV=()=>firebase.firestore.FieldValue;
 const emailOf=async u=>{if(u.includes('@'))return u;const d=await fs.doc('usernames/'+u.toLowerCase()).get();if(!d.exists)throw Error('Username or password is wrong.');return d.data().email};
 const API={
- async signUp(u,p,role,email){if(LIVE){if((await fs.doc('usernames/'+u.toLowerCase()).get()).exists)throw Error('That username is taken. Try another.');const c=await fa.createUserWithEmailAndPassword(email,p),m={id:c.user.uid,username:u,role,habits:[],following:[],photo:''};await fs.doc('usernames/'+u.toLowerCase()).set({email,uid:m.id});await fs.doc('users/'+m.id).set(m);return m}
-  const us=L('gc_u','{}');if(us[u.toLowerCase()])throw Error('That username is taken. Try another.');
-  const m={id:'u'+Date.now(),username:u,role,email,habits:[],following:[],photo:'',pw:p};us[u.toLowerCase()]=m;S('gc_u',us);S('gc_s',m.id);return m},
- async signIn(u,p){if(LIVE){const c=await fa.signInWithEmailAndPassword(await emailOf(u),p);return(await fs.doc('users/'+c.user.uid).get()).data()}
-  const m=Object.values(L('gc_u','{}')).find(x=>x.username.toLowerCase()==u.toLowerCase()||(x.email||'').toLowerCase()==u.toLowerCase());if(!m||m.pw!==p)throw Error('Username or password is wrong.');S('gc_s',m.id);return m},
+ 
+async signUp(u,p,role,email){
+  if(LIVE){
+    const key=u.toLowerCase();
+    if((await fs.doc('usernames/'+key).get()).exists)
+      throw Error('That username is taken. Try another.');
+
+    const c=await fa.createUserWithEmailAndPassword(email,p);
+    const m={id:c.user.uid,username:u,role,habits:[],following:[],photo:''};
+
+    await fs.doc('usernames/'+key).set({email,uid:m.id});
+    await fs.doc('users/'+m.id).set(m);
+
+    try{
+      await c.user.sendEmailVerification();
+    }catch(e){
+      await fa.signOut();
+      throw Error('Account created, but verification email could not be sent. Please contact support.');
+    }
+
+    await fa.signOut();
+    throw Error('Account created! Check your email and verify your address before signing in.');
+  }
+
+  const us=L('gc_u','{}');
+  if(us[u.toLowerCase()])throw Error('That username is taken. Try another.');
+  const m={id:'u'+Date.now(),username:u,role,email,habits:[],following:[],photo:'',pw:p};
+  us[u.toLowerCase()]=m;
+  S('gc_u',us);
+  S('gc_s',m.id);
+  return m
+},
+
+async signIn(u,p){
+  if(LIVE){
+    const c=await fa.signInWithEmailAndPassword(await emailOf(u),p);
+    if(!c.user.emailVerified){
+      await fa.signOut();
+      throw Error('Please verify your email before signing in. Check your inbox and spam folder.');
+    }
+    return(await fs.doc('users/'+c.user.uid).get()).data()
+  }
+
+  const m=Object.values(L('gc_u','{}')).find(x=>
+    x.username.toLowerCase()==u.toLowerCase()||
+    (x.email||'').toLowerCase()==u.toLowerCase()
+  );
+  if(!m||m.pw!==p)throw Error('Username or password is wrong.');
+  S('gc_s',m.id);
+  return m
+},
+   
  restore(){if(LIVE)return new Promise(r=>fa.onAuthStateChanged(async u=>r(u?(await fs.doc('users/'+u.uid).get()).data():null)));
   return Promise.resolve(Object.values(L('gc_u','{}')).find(m=>m.id===L('gc_s','null'))||null)},
  saveMe(m){if(LIVE)return fs.doc('users/'+m.id).set(m);const us=L('gc_u','{}');us[m.username.toLowerCase()]=m;S('gc_u',us)},
