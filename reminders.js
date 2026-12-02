@@ -3,6 +3,7 @@
    The alarm rings 15 seconds (getting louder), pauses 15 seconds, and repeats until stopped.
    Load this LAST in index.html. */
 (()=>{
+if(window.__gcRem)return;window.__gcRem=1;
 const pad=n=>String(n).padStart(2,'0');
 const H12=!!Intl.DateTimeFormat(undefined,{hour:'numeric'}).resolvedOptions().hour12;
 let remOpen=null,ringId=null,ringAt=0,t0=0,bi=-1,rtm=null,AC=null,flip=0;
@@ -11,6 +12,7 @@ const RM={date:'',h:0,m:0},stopped={};
 document.head.insertAdjacentHTML('beforeend',`<style>
 .hb.rmw{flex-wrap:wrap}
 .rmb{flex:1 1 100%;min-width:0}
+.hb.hasr .hba [data-a="rem"]{display:none}
 .rmp{display:grid;gap:12px;background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:12px}
 .rdg{background:var(--ink);color:var(--yel);border-radius:12px;padding:12px 14px;text-align:center;font-family:ui-monospace,"SFMono-Regular","Courier New",monospace}
 .rd1{font-size:14px;letter-spacing:.04em;opacity:.85}
@@ -49,7 +51,7 @@ function panel(h){
 <div class="rdr"><select id="rdh" aria-label="Hour">${hrs.map(v=>opt(v,hv,H12?v:pad(v))).join('')}</select><div class="rcol">:</div><select id="rdm" aria-label="Minute">${[...Array(60)].map((_,i)=>opt(i,RM.m,pad(i))).join('')}</select>${H12?`<select id="rda" aria-label="AM or PM">${opt('AM',ap,'AM')}${opt('PM',ap,'PM')}</select>`:''}</div>
 <div class="ac"><button class="btn sm" data-a="rms" data-v="${id}">Save</button>${h.at?`<button class="pick" data-a="rmx" data-v="${id}">Remove</button>`:''}<button class="pick" data-a="rmi" data-v="${id}">Add to phone calendar</button><button class="pick" data-a="rmc">Cancel</button></div></div>`}
 
-const cdRow=h=>`<div class="rcd" role="timer" aria-label="Time left" data-rcd="${esc(h.id)}">${lbl(h)}</div>`;
+const cdRow=h=>`<div class="rcd" role="button" tabindex="0" aria-label="Time left. Tap to change the reminder" data-a="rem" data-v="${esc(h.id)}" data-rcd="${esc(h.id)}">${lbl(h)}</div>`;
 
 function refresh(){
  const a=document.getElementById('rd1'),b=document.getElementById('rd2'),d=document.getElementById('rdd');
@@ -62,10 +64,12 @@ function inject(){
   const h=find(t.dataset.v);if(!h)return;
   const old=r.querySelector(':scope>.rmb');if(old)old.remove();
   const html=remOpen==h.id?panel(h):(h.at?cdRow(h):'');
+  r.classList.toggle('hasr',!!h.at);
   if(html){r.classList.add('rmw');const d=document.createElement('div');d.className='rmb';d.innerHTML=html;r.appendChild(d)}})}
 
+function killOld(){document.querySelectorAll('.mid .card').forEach(c=>{const h=c.querySelector('h2');if(h&&/^[^A-Za-z]{0,4}Reminder:/.test(h.textContent))c.remove()})}
 const _d=draw;
-draw=function(){if(!me){remOpen=null;stopRing()}_d();if(me)inject()};
+draw=function(){if(!me){remOpen=null;stopRing()}_d();if(me){killOld();inject()}};
 
 /* ---------- audio ---------- */
 function initAC(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume()}catch(e){}}
@@ -132,5 +136,42 @@ document.addEventListener('click',e=>{
  else if(a=='rmstop')finish(v,false);
  else if(a=='rmdone')finish(v,true)});
 
+if(me)draw();
+})();
+
+/* Grind Colony: stay on the same page after a refresh.
+   Remembers the page (Hive, Colony, Money, Alerts, Profile), the Hive and Money tabs,
+   the Colony filter and how far down you scrolled. Load this LAST in index.html. */
+(()=>{
+if(window.__gcKeep)return;window.__gcKeep=1;
+const KEY='gc_page',OK=['hive','colony','search','alerts','money','me'],W=/^[a-z]{1,12}$/;
+let first=true,had=false,moved=false,tm=null;
+const store=()=>{try{return window.sessionStorage}catch(e){return null}};
+function save(){
+ const s=store();if(!s||!me||OK.indexOf(view)<0)return;
+ const t=document.querySelector('[data-a="ht"].on');
+ try{s.setItem(KEY,JSON.stringify({u:me.id,v:view,mt:typeof mt!='undefined'?mt:'',flt:typeof flt!='undefined'?flt:'',ht:t?t.dataset.v:'',y:Math.round(window.scrollY||0)}))}catch(e){}}
+function load(){try{const s=store();return s?JSON.parse(s.getItem(KEY)||'null'):null}catch(e){return null}}
+const _d=draw;
+draw=function(){
+ if(!me){if(had){had=false;const s=store();if(s)s.removeItem(KEY)}return _d.apply(this,arguments)}
+ had=true;
+ if(!first){_d();save();return}
+ first=false;
+ _d(); /* the app forces Colony on its very first draw after sign-in */
+ const s=load();
+ if(s&&s.u==me.id&&OK.indexOf(s.v)>-1){
+  view=s.v;
+  if(typeof mt!='undefined'&&W.test(s.mt||''))mt=s.mt;
+  if(typeof flt!='undefined'&&W.test(s.flt||''))flt=s.flt;
+  _d();
+  if(s.ht&&W.test(s.ht)){const b=document.querySelector('[data-a="ht"][data-v="'+s.ht+'"]');if(b&&!b.classList.contains('on'))b.click()}
+  if(s.y>0){
+   ['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{moved=true},{once:true,passive:true}));
+   [150,700].forEach(ms=>setTimeout(()=>{if(!moved)scrollTo(0,s.y)},ms))}}
+ save()};
+addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(save,250)},{passive:true});
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 if(me)draw();
 })();
