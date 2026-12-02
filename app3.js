@@ -24,7 +24,7 @@ try{switch(a){
 case'mode':mode=v;msg='';draw();break;case'th':setTheme();break;
 case'go':{const em=$('#e').value.trim(),p=$('#p').value,u=$('#u')&&$('#u').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))throw Error('Enter a valid email.');if(p.length<8)throw Error('Use at least 8 characters.');
 if(mode=='up'){if(!/^[a-z0-9_]{3,20}$/i.test(u))throw Error('Username: 3–20 letters, numbers or _.');if(!$('#ok').checked)throw Error('Confirm you are 16+ and accept the Terms and Privacy Policy.')}
-me=await API[mode=='up'?'signUp':'signIn'](mode=='up'?u:em,p,$('#r')&&$('#r').value,em);view='hive';start();draw();break}
+me=await API[mode=='up'?'signUp':'signIn'](mode=='up'?u:em,p,$('#r')&&$('#r').value,em);view='colony';start();draw();break}
 case'forgot':{const em=$('#e').value.trim();if(!em)throw Error('Type your email first.');await API.reset(em);msg='If that account exists, a reset link is on its way.';draw();break}
 case'view':if(view=='alerts'&&v!='alerts')mark();view=v;draw();break;
 case'tick':{const h=me.habits.find(x=>x.id==v),t=today();h.log[t]?delete h.log[t]:h.log[t]=1;await API.saveMe(me);draw();break}
