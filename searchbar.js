@@ -220,3 +220,40 @@ document.addEventListener('click',e=>{
 
 if(me)draw();
 })();
+
+/* Grind Colony: stay on the same page after a refresh.
+   Remembers the page (Hive, Colony, Money, Alerts, Profile), the Hive and Money tabs,
+   the Colony filter and how far down you scrolled. Load this LAST in index.html. */
+(()=>{
+if(window.__gcKeep)return;window.__gcKeep=1;
+const KEY='gc_page',OK=['hive','colony','search','alerts','money','me'],W=/^[a-z]{1,12}$/;
+let first=true,had=false,moved=false,tm=null;
+const store=()=>{try{return window.sessionStorage}catch(e){return null}};
+function save(){
+ const s=store();if(!s||!me||OK.indexOf(view)<0)return;
+ const t=document.querySelector('[data-a="ht"].on');
+ try{s.setItem(KEY,JSON.stringify({u:me.id,v:view,mt:typeof mt!='undefined'?mt:'',flt:typeof flt!='undefined'?flt:'',ht:t?t.dataset.v:'',y:Math.round(window.scrollY||0)}))}catch(e){}}
+function load(){try{const s=store();return s?JSON.parse(s.getItem(KEY)||'null'):null}catch(e){return null}}
+const _d=draw;
+draw=function(){
+ if(!me){if(had){had=false;const s=store();if(s)s.removeItem(KEY)}return _d.apply(this,arguments)}
+ had=true;
+ if(!first){_d();save();return}
+ first=false;
+ _d(); /* the app forces Colony on its very first draw after sign-in */
+ const s=load();
+ if(s&&s.u==me.id&&OK.indexOf(s.v)>-1){
+  view=s.v;
+  if(typeof mt!='undefined'&&W.test(s.mt||''))mt=s.mt;
+  if(typeof flt!='undefined'&&W.test(s.flt||''))flt=s.flt;
+  _d();
+  if(s.ht&&W.test(s.ht)){const b=document.querySelector('[data-a="ht"][data-v="'+s.ht+'"]');if(b&&!b.classList.contains('on'))b.click()}
+  if(s.y>0){
+   ['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{moved=true},{once:true,passive:true}));
+   [150,700].forEach(ms=>setTimeout(()=>{if(!moved)scrollTo(0,s.y)},ms))}}
+ save()};
+addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(save,250)},{passive:true});
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+if(me)draw();
+})();
