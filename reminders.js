@@ -1,4 +1,4 @@
-/* Grind Colony: inline reminders under each habit.
+/* Grind Colony: inline reminders under each habit v2.
    Tap the clock on a habit to set a date and time. After Save, only a countdown shows.
    The alarm rings 15 seconds (getting louder), pauses 15 seconds, and repeats until stopped.
    Load this LAST in index.html. */
