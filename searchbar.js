@@ -1,4 +1,7 @@
-/* Grind Colony: colony search bar. Load this LAST in index.html. */
+/* Grind Colony: colony search bar.
+   Removes the "Top creators" card and the red "new alerts" banner from the Colony tab,
+   and adds a search bar for usernames, topics, trending stories and #hashtags.
+   Load this LAST in index.html. */
 (()=>{
 const _cv=colonyView;
 let sq='',tr=false,pp=[],pt=null,seq=0;
@@ -68,6 +71,7 @@ document.addEventListener('click',e=>{
  if(a=='sq1'){sq=b.dataset.v;tr=false}else if(a=='sqt'){tr=!tr;sq=''}else{sq='';tr=false}
  pp=[];const i=document.getElementById('gsx');if(i)i.value=sq;paint();scrollTo(0,0)});
 
+/* Tapping a #hashtag inside a post now searches here instead of opening the old search page */
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-a="tag"]');
  if(!b||!me)return;
