@@ -1,4 +1,4 @@
-/* Grind Colony: inline reminders under each habit v2.
+/* Grind Colony: inline reminders under each habit.
    Tap the clock on a habit to set a date and time. After Save, only a countdown shows.
    The alarm rings 15 seconds (getting louder), pauses 15 seconds, and repeats until stopped.
    Load this LAST in index.html. */
@@ -139,37 +139,62 @@ document.addEventListener('click',e=>{
 if(me)draw();
 })();
 
-/* Grind Colony: stay on the same page after a refresh.
-   Remembers the page (Hive, Colony, Money, Alerts, Profile), the Hive and Money tabs,
-   the Colony filter and how far down you scrolled. Load this LAST in index.html. */
+/* Grind Colony: stay on the same page after a refresh, and keep Colony before My hive.
+   Remembers the page (Colony, My hive, Money, Alerts, Profile), the Hive and Money tabs,
+   the Colony filter and how far down you scrolled. If any other script pushes the app to a
+   different page while it is loading, this puts it back. Load this LAST in index.html. */
 (()=>{
 if(window.__gcKeep)return;window.__gcKeep=1;
 const KEY='gc_page',OK=['hive','colony','search','alerts','money','me'],W=/^[a-z]{1,12}$/;
-let first=true,had=false,moved=false,tm=null;
-const store=()=>{try{return window.sessionStorage}catch(e){return null}};
+let first=true,had=false,moved=false,tm=null,want=null,until=0;
+const ss=()=>{try{return window.sessionStorage}catch(e){return null}};
+const ls=()=>{try{return window.localStorage}catch(e){return null}};
+function put(o){o.ts=Date.now();const j=JSON.stringify(o);
+ try{const s=ss();if(s)s.setItem(KEY,j)}catch(e){}
+ try{const l=ls();if(l)l.setItem(KEY,j)}catch(e){}}
+function get(){let o=null;
+ try{const s=ss();o=s?JSON.parse(s.getItem(KEY)||'null'):null}catch(e){}
+ if(!o){try{const l=ls(),x=l?JSON.parse(l.getItem(KEY)||'null'):null;if(x&&Date.now()-(x.ts||0)<12e4)o=x}catch(e){}}
+ return o}
+function clear(){try{const s=ss();if(s)s.removeItem(KEY)}catch(e){}try{const l=ls();if(l)l.removeItem(KEY)}catch(e){}}
 function save(){
- const s=store();if(!s||!me||OK.indexOf(view)<0)return;
+ if(!me||OK.indexOf(view)<0)return;
  const t=document.querySelector('[data-a="ht"].on');
- try{s.setItem(KEY,JSON.stringify({u:me.id,v:view,mt:typeof mt!='undefined'?mt:'',flt:typeof flt!='undefined'?flt:'',ht:t?t.dataset.v:'',y:Math.round(window.scrollY||0)}))}catch(e){}}
-function load(){try{const s=store();return s?JSON.parse(s.getItem(KEY)||'null'):null}catch(e){return null}}
+ put({u:me.id,v:view,mt:typeof mt!='undefined'?mt:'',flt:typeof flt!='undefined'?flt:'',ht:t?t.dataset.v:'',y:Math.round(window.scrollY||0)})}
+/* Colony always sits before My hive in the menu */
+function fixNav(){document.querySelectorAll('.side').forEach(n=>{
+ const want=['colony','hive','money','alerts','me'],have=[...n.querySelectorAll(':scope>[data-a="view"]')],
+  got=want.map(k=>have.find(x=>x.dataset.v==k)).filter(Boolean);
+ if(got.length<2||got.every((x,i)=>have.filter(y=>got.indexOf(y)>-1)[i]===x))return;
+ const s=n.querySelector(':scope>.btn');got.forEach(x=>s?n.insertBefore(x,s):n.appendChild(x))})}
 const _d=draw;
+function apply(s){
+ view=s.v;
+ if(typeof mt!='undefined'&&W.test(s.mt||''))mt=s.mt;
+ if(typeof flt!='undefined'&&W.test(s.flt||''))flt=s.flt;
+ _d();
+ if(s.ht&&W.test(s.ht)){const b=document.querySelector('[data-a="ht"][data-v="'+s.ht+'"]');if(b&&!b.classList.contains('on'))b.click()}
+ if(s.y>0&&!s.done){s.done=1;
+  ['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{moved=true},{once:true,passive:true}));
+  [150,700].forEach(ms=>setTimeout(()=>{if(!moved)scrollTo(0,s.y)},ms))}}
 draw=function(){
- if(!me){if(had){had=false;const s=store();if(s)s.removeItem(KEY)}return _d.apply(this,arguments)}
+ if(!me){if(had){had=false;want=null;clear()}const r=_d.apply(this,arguments);return r}
  had=true;
- if(!first){_d();save();return}
- first=false;
- _d(); /* the app forces Colony on its very first draw after sign-in */
- const s=load();
- if(s&&s.u==me.id&&OK.indexOf(s.v)>-1){
-  view=s.v;
-  if(typeof mt!='undefined'&&W.test(s.mt||''))mt=s.mt;
-  if(typeof flt!='undefined'&&W.test(s.flt||''))flt=s.flt;
-  _d();
-  if(s.ht&&W.test(s.ht)){const b=document.querySelector('[data-a="ht"][data-v="'+s.ht+'"]');if(b&&!b.classList.contains('on'))b.click()}
-  if(s.y>0){
-   ['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{moved=true},{once:true,passive:true}));
-   [150,700].forEach(ms=>setTimeout(()=>{if(!moved)scrollTo(0,s.y)},ms))}}
- save()};
+ if(first){
+  first=false;
+  _d(); /* other scripts may force Colony on the very first draw after sign-in */
+  const s=get();
+  if(s&&s.u==me.id&&OK.indexOf(s.v)>-1){want=s;until=Date.now()+10000;apply(s)}
+  fixNav();save();return}
+ _d();
+ /* if something pushed the app to another page before the person touched anything, put it back */
+ if(want){if(Date.now()<until){if(view!=want.v)apply(want)}else want=null}
+ fixNav();save()};
+/* the first tap, key press or swipe by the person ends the protection, so normal navigation always works */
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{want=null},{capture:true,passive:true}));
+/* remember a page the moment it is tapped, even if the person refreshes straight away */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="view"]');
+ if(b&&me&&OK.indexOf(b.dataset.v)>-1)put({u:me.id,v:b.dataset.v,mt:'',flt:'',ht:'',y:0})},true);
 addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(save,250)},{passive:true});
 addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
