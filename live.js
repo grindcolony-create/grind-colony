@@ -76,7 +76,11 @@ function live1(){
  xu=fs.doc('posts/'+openId).onSnapshot(d=>{if(!d.exists)return;
   const o=extra[d.id];extra[d.id]={id:d.id,...d.data()};fixTs(extra[d.id]);patchAll();
   if(o&&(o.comments||[]).length!=(extra[d.id].comments||[]).length&&!typing())_mod()},()=>{})}
-
+/* 3a. Reshared cards act on the original post */
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;
+ if(!['like','rs','open'].includes(b.dataset.a))return;
+ const p=getP(b.dataset.v);if(p&&p.of&&getP(p.of))b.dataset.v=p.of},true);
 /* 3b. Views: count once per post each time the app is opened (not once per phone forever) */
 seen.clear();try{localStorage.removeItem('gc_sv')}catch(e){}
 
