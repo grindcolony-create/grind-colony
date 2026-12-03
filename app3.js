@@ -52,6 +52,6 @@ case'madd':{const x=parseFloat($('#ma').value);if(!(x>0))throw Error('Enter an a
 case'mdel':mo().tx=mo().tx.filter(x=>x.id!=v);await API.saveMe(me);draw();break;
 case'exp':{const j=new Blob([JSON.stringify({profile:me,posts:posts.filter(p=>p.uid==me.id)},null,2)],{type:'application/json'}),l=document.createElement('a');l.href=URL.createObjectURL(j);l.download='grind-colony-my-data.json';l.click();break}
 case'delacc':if(confirm('Permanently delete your account, habits and posts? This cannot be undone.')){await API.del();me=null;start();draw()}break;
-case'out':API.out();me=null;start();draw();break}}catch(x){bad(x)}});
+case'out':API.out();me=null;sett=false;start();draw();break}}catch(x){bad(x)}});
 boot();
   
