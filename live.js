@@ -32,7 +32,7 @@ draw=function(){
   if(st0.u&&st0.u!==me.id){view='colony';flt='all';mt='out';st0={}}
   else{if(FLT.includes(st0.flt))flt=st0.flt;if(MT.includes(st0.mt))mt=st0.mt}}
  const r=_draw.apply(this,arguments);
- if(me)save();
+ if(me){save();patchAll()}
  if(firstWithMe&&st0.y>0&&st0.v==view){
   ['touchstart','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{moved=true},{once:true,passive:true}));
   [150,700].forEach(ms=>setTimeout(()=>{if(!moved)scrollTo(0,st0.y)},ms))}
@@ -48,14 +48,16 @@ function patchOne(el,p){
   if(on!==undefined)n.classList.toggle('on',on)};
  set('.a.like','♥ '+(p.likes||[]).length,(p.likes||[]).includes(me.id));
  set('.a.rs','⟲ '+(p.reshares||[]).length,(p.reshares||[]).includes(me.id));
- set('.a.cm2','Reply '+(p.comments||[]).length);
+ set('.a.cm2','Reply '+((p.comments||[]).length+(p.cc||0)));
  set('.vw','◉ '+(p.views||0)+' views')}
 function patchAll(){if(!me)return;
  document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id);if(p)patchOne(el,p)})}
+const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number'){x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())}};
 const sameIds=(a,b)=>a.length==b.length&&a.every((x,i)=>x.id==b[i].id);
 const typing=()=>document.activeElement&&document.activeElement.matches('#ci');
 const _watch=API.watch;
 API.watch=cb=>_watch(p=>{
+ p.forEach(fixTs);
  const prev=posts;
  if(prev.length&&sameIds(prev,p)){
   posts=p;patchAll();
@@ -65,14 +67,27 @@ API.watch=cb=>_watch(p=>{
  cb(p);patchAll()});
 let xu=null,xid=null;
 const _mod=mod;
-mod=function(){_mod();live1()};
+mod=function(){_mod();live1();patchAll()};
 function live1(){
  if(!openId||posts.some(p=>p.id==openId)){if(xu){xu();xu=null;xid=null}return}
  if(xid==openId)return;
  if(xu)xu();xid=openId;
  xu=fs.doc('posts/'+openId).onSnapshot(d=>{if(!d.exists)return;
-  const o=extra[d.id];extra[d.id]={id:d.id,...d.data()};patchAll();
+  const o=extra[d.id];extra[d.id]={id:d.id,...d.data()};fixTs(extra[d.id]);patchAll();
   if(o&&(o.comments||[]).length!=(extra[d.id].comments||[]).length&&!typing())_mod()},()=>{})}
+
+/* 3b. Views: count once per post each time the app is opened (not once per phone forever) */
+seen.clear();try{localStorage.removeItem('gc_sv')}catch(e){}
+
+/* 3c. Show errors that were silently swallowed (views, alerts) */
+const flash=m=>{let b=document.getElementById('gcerr');
+ if(!b){b=document.createElement('div');b.id='gcerr';b.setAttribute('role','alert');
+  b.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:99;background:#B00020;color:#fff;padding:12px 14px;border-radius:12px;font:14px/1.4 system-ui,sans-serif';
+  b.onclick=()=>{b.hidden=true};document.body.appendChild(b)}
+ b.hidden=false;b.textContent=m+' (tap to close)';clearTimeout(flash.t);flash.t=setTimeout(()=>{b.hidden=true},15000)};
+['view','note'].forEach(k=>{const f=API[k];API[k]=function(){return Promise.resolve(f.apply(this,arguments)).catch(e=>{
+ const c=String(e&&e.code||e&&e.message||e);
+ flash(c.includes('permission')?'Firebase blocked a '+k+' write (permission-denied). Update your Firestore rules.':'Firebase '+k+' error: '+c);throw e})}});
 
 /* 4. Alarm: 15 seconds louder and louder, 15 seconds quiet, repeat until Stop */
 alarm=function(h){
@@ -92,4 +107,3 @@ alarm=function(h){
 
 if(me){start();draw()}
 })();
-                   
