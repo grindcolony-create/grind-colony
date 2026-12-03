@@ -5,7 +5,7 @@
    4. Habit alarm: 15 seconds getting louder, 15 seconds quiet, then repeats until Stop */
 (()=>{
 if(window.__gcLive)return;window.__gcLive=1;
-const PAGES=['hive','colony','search','alerts','money','me'],FLT=['all','fol','path','mine'],MT=['out','in'],KEY='gc_state';
+const PAGES=['hive','colony','alerts','money','me'],FLT=['all','fol','path','mine'],MT=['out','in'],KEY='gc_state';
 
 /* 1. Colony first */
 {const i=NAV.findIndex(x=>x[0]=='colony');if(i>0)NAV.unshift(NAV.splice(i,1)[0])}
@@ -92,3 +92,4 @@ alarm=function(h){
 
 if(me){start();draw()}
 })();
+                   
