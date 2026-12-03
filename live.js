@@ -42,7 +42,8 @@ addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* 3. Real-time likes, reposts, replies, views */
-function patchOne(el,p){
+function patchOne(el,p0){
+ const p=(p0.of&&getP(p0.of))||p0;
  const set=(sel,txt,on)=>{const n=el.querySelector(sel);if(!n)return;
   if(n.textContent!==txt)n.textContent=txt;
   if(on!==undefined)n.classList.toggle('on',on)};
