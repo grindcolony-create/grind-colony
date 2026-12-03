@@ -20,7 +20,7 @@ let qt;document.addEventListener('input',e=>{if(e.target.id=='d')draft=e.target.
 document.addEventListener('change',async e=>{const t=e.target;if(t.id=='bc'){mo().base=t.value;await API.saveMe(me);draw();return}if(t.id=='pf'){me.photo=await img(t.files[0],160);await API.saveMe(me);draw();return}if(t.id!='f')return;for(const f of[...t.files].slice(0,4-imgs.length))imgs.push(await img(f));draw()});
 document.addEventListener('click',async e=>{if(e.target.id=='mod'){openId=null;mod();return}const b=e.target.closest('[data-a]');if(!b)return;e.stopPropagation();const a=b.dataset.a,v=b.dataset.v;
 try{switch(a){
-case'mode':mode=v;msg='';draw();break;case'th':setTheme();break;
+case'mode':mode=v;msg='';draw();break;case'th':setTheme();break;case'set':sett=!sett;draw();break;
 case'go':{const em=$('#e').value.trim(),p=$('#p').value,u=$('#u')&&$('#u').value.trim();if(!/^\S+@\S+\.\S+$/.test(em))throw Error('Enter a valid email.');if(p.length<8)throw Error('Use at least 8 characters.');
 if(mode=='up'){if(!/^[a-z0-9_]{3,20}$/i.test(u))throw Error('Username: 3–20 letters, numbers or _.');if(!$('#ok').checked)throw Error('Confirm you are 16+ and accept the Terms and Privacy Policy.')}
 me=await API[mode=='up'?'signUp':'signIn'](mode=='up'?u:em,p,$('#r')&&$('#r').value,em);view='colony';start();draw();break}
