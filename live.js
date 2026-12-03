@@ -50,7 +50,9 @@ function patchOne(el,p0){
  set('.a.like','♥ '+(p.likes||[]).length,(p.likes||[]).includes(me.id));
  set('.a.rs','⟲ '+(p.reshares||[]).length,(p.reshares||[]).includes(me.id));
  set('.a.cm2','Reply '+((p.comments||[]).length+(p.cc||0)));
-  set('.vw','◉ '+(p0.views||0)+' views')}
+ set('.vw','◉ '+(p0.views||0)+' views');
+ const tm=el.querySelector('header time');
+ if(tm){const o=(p0.of&&getP(p0.of))||p0,x=ago(o.ots||o.ts||p0.ots||p0.ts);if(tm.textContent!==x)tm.textContent=x}}
 function patchAll(){if(!me)return;
  document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id);if(p)patchOne(el,p)})}
 const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number'){x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())}};
@@ -76,11 +78,46 @@ function live1(){
  xu=fs.doc('posts/'+openId).onSnapshot(d=>{if(!d.exists)return;
   const o=extra[d.id];extra[d.id]={id:d.id,...d.data()};fixTs(extra[d.id]);patchAll();
   if(o&&(o.comments||[]).length!=(extra[d.id].comments||[]).length&&!typing())_mod()},()=>{})}
-/* 3a. Reshared cards act on the original post */
+
+/* 3a. Reshared cards act on the original post. Whatever you like, repost or reply to stays on your timeline until you refresh */
+const T0=Date.now(),SC=new Map(),PIN=new Set();let OPENED=null;
 document.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;
- if(!['like','rs','open'].includes(b.dataset.a))return;
- const p=getP(b.dataset.v);if(p&&p.of&&getP(p.of))b.dataset.v=p.of},true);
+ const a=b.dataset.a,id=b.dataset.v;
+ if(a=='send'&&OPENED)PIN.add(OPENED);
+ if(!['like','rs','open'].includes(a))return;
+ if(a=='open')OPENED=id;
+ if(a=='like'||a=='rs')PIN.add(id);
+ const p=getP(id);if(p&&p.of&&getP(p.of))b.dataset.v=p.of},true);
+
+/* 3a2. Ranking: most engaged posts first, one card per story, order stays put until refresh */
+const eng=p=>(p.likes||[]).length+3*(p.reshares||[]).length+2*((p.comments||[]).length+(p.cc||0))+(p.views||0)/5;
+const rootOf=p=>(p.of&&getP(p.of))||p;
+function scoreOf(p){const o=rootOf(p),h=Math.max(0,(Date.now()-(o.ots||o.ts||0))/36e5);
+ return(eng(o)+1)*(1+3/(1+h))/Math.pow(h/12+1,.8)}
+function ranked(all){
+ const fo=fl(),g=new Map();
+ all.forEach(p=>{const k=p.of||p.id;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)});
+ const rows=[];
+ g.forEach((arr,k)=>{
+  let rep=null;
+  if(flt=='mine')rep=arr.find(p=>(p.by||p.uid)==me.id);
+  rep=rep||arr.find(p=>PIN.has(p.id));
+  if(!rep){const f=arr.filter(p=>p.by&&fo.includes(p.by)).sort((a,b)=>b.ts-a.ts);
+   rep=f[0]||arr.find(p=>!p.of)||arr.slice().sort((a,b)=>b.ts-a.ts)[0]}
+  if(!SC.has(k))SC.set(k,(rep.uid==me.id&&!rep.of&&rep.ts>=T0-6e4)?1e12+rep.ts:scoreOf(rep));
+  rows.push([SC.get(k),rep])});
+ rows.sort((a,b)=>b[0]-a[0]||b[1].ts-a[1].ts);
+ return rows.map(r=>r[1])}
+const _cv2=colonyView;
+colonyView=function(){
+ if(!me)return _cv2.apply(this,arguments);
+ const all=posts;let list=all;
+ try{list=ranked(all)}catch(e){list=all}
+ posts=list;
+ try{return _cv2.apply(this,arguments)}finally{posts=all}};
+setInterval(patchAll,60000);
+
 /* 3b. Views: count once per post each time the app is opened (not once per phone forever) */
 seen.clear();try{localStorage.removeItem('gc_sv')}catch(e){}
 
