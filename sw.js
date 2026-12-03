@@ -1,6 +1,33 @@
-const V='gc-v2',A=['./','index.html','logo.jpg','manifest.webmanifest','pwa.js'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(A)));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=V).map(x=>caches.delete(x)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET'||new URL(r.url).origin!=location.origin)return;
- e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow('./')))});
+const V='gc-v3';
+const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','app1.js','app2.js','app3.js','fixes.js','searchbar.js','live.js'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil((async()=>{
+    for(const k of await caches.keys())if(k!==V)await caches.delete(k);
+    if(self.registration.navigationPreload)await self.registration.navigationPreload.enable().catch(()=>{});
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('fetch',e=>{
+  const r=e.request,u=new URL(r.url);
+  if(r.method!=='GET'||u.origin!==location.origin)return;
+  if(u.pathname.includes('/api/'))return;
+  if(r.mode==='navigate'){
+    e.respondWith((async()=>{
+      try{const res=(await e.preloadResponse)||await fetch(r);const cp=res.clone();caches.open(V).then(c=>c.put('index.html',cp));return res}
+      catch{return (await caches.match('index.html'))||(await caches.match('offline.html'))}
+    })());return;
+  }
+  e.respondWith((async()=>{
+    const c=await caches.open(V),hit=await c.match(r,{ignoreSearch:true});
+    const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>hit);
+    return hit||net;
+  })());
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow('./')));
+});
