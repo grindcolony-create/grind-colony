@@ -7,7 +7,10 @@ let raf=0;
 function mark(){raf=0;document.querySelectorAll('strong,b,button.lnk,h1,h2,span[role=button]').forEach(el=>{
   if(el.dataset.gv)return;const t=el.textContent.trim();
   if(t.length>30||!isGC(t))return;
-  el.dataset.gv=1;el.insertAdjacentHTML('afterbegin',BADGE)})}
+  el.dataset.gv=1;
+  if(el.querySelector('svg.vb,svg.gcv'))return;
+  const n=el.nextElementSibling;if(n&&n.matches('svg.vb,svg.gcv'))return;
+  el.insertAdjacentHTML('beforeend',BADGE)})}
 new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(mark)}).observe(document.body,{childList:true,subtree:true});
 
 function box(src,round){
