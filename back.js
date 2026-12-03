@@ -10,7 +10,8 @@ function close(){
  if(typeof openId!='undefined'&&openId){openId=null;mod();return true}
  const b=document.querySelector('[data-a="sback"],[data-a="pback"],[data-a="sback2"],[data-a="jb"]');
  if(b){b.click();return true}
- if(typeof sett!='undefined'&&sett&&view=='me'){sett=false;draw();return true}
+ if(view=='user'&&window.gc&&gc.userBack){gc.userBack();return true}
+ if(window.gc&&gc.sett&&view=='me'){gc.sett=false;draw();return true}
  if(view!='colony'){view='colony';scrollTo(0,0);draw();return true}
  return false}
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{
