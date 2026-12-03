@@ -50,7 +50,7 @@ function patchOne(el,p0){
  set('.a.like','♥ '+(p.likes||[]).length,(p.likes||[]).includes(me.id));
  set('.a.rs','⟲ '+(p.reshares||[]).length,(p.reshares||[]).includes(me.id));
  set('.a.cm2','Reply '+((p.comments||[]).length+(p.cc||0)));
- set('.vw','◉ '+(p.views||0)+' views')}
+  set('.vw','◉ '+(p0.views||0)+' views')}
 function patchAll(){if(!me)return;
  document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id);if(p)patchOne(el,p)})}
 const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number'){x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())}};
