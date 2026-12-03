@@ -1,5 +1,5 @@
 const FB={apiKey:"AIzaSyB1BFfB1fBTdujtquhpcvd_8kachFmZQ2c",authDomain:"grind-colony-7defd.firebaseapp.com",projectId:"grind-colony-7defd",storageBucket:"grind-colony-7defd.firebasestorage.app",messagingSenderId:"530375923026",appId:"1:530375923026:web:99751367e4636f59b6d68b"};
-firebase.initializeApp(FB);const fa=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue,$=s=>document.querySelector(s),app=$('#app');
+firebase.initializeApp(FB);const fa=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue,$=s=>document.querySelector(s),app=$('#app');try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const VER=['grindcolony','grind_colony','grind-colony'],VB='<svg class="vb" viewBox="0 0 24 24" role="img" aria-label="Verified"><circle cx="12" cy="12" r="10.5" fill="#B8860B" stroke="#6B4410" stroke-width="1.5"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFF1C2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',vb=u=>VER.includes(String(u).toLowerCase())?VB:'';
