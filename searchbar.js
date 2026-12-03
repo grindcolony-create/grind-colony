@@ -79,5 +79,11 @@ document.addEventListener('click',e=>{
  try{openId=null;mod()}catch(x){}
  sq='#'+b.dataset.v;tr=false;pp=[];view='colony';draw();scrollTo(0,0)},true);
 
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-a="prof"]');
+ if(!b)return;
+ sq='@'+(b.dataset.n||'');tr=false;pp=[];const i=document.getElementById('gsx');if(i)i.value=sq;paint();scrollTo(0,0)});
+
 if(me)draw();
 })();
+   
