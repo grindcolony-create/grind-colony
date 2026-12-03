@@ -25,26 +25,26 @@ case'go':{const em=$('#e').value.trim(),p=$('#p').value,u=$('#u')&&$('#u').value
 if(mode=='up'){if(!/^[a-z0-9_]{3,20}$/i.test(u))throw Error('Username: 3–20 letters, numbers or _.');if(!$('#ok').checked)throw Error('Confirm you are 16+ and accept the Terms and Privacy Policy.')}
 me=await API[mode=='up'?'signUp':'signIn'](mode=='up'?u:em,p,$('#r')&&$('#r').value,em);view='colony';start();draw();break}
 case'forgot':{const em=$('#e').value.trim();if(!em)throw Error('Type your email first.');await API.reset(em);msg='If that account exists, a reset link is on its way.';draw();break}
-case'view':if(view=='alerts'&&v!='alerts')mark();sett=false;view=v;
-case'tick':{const h=me.habits.find(x=>x.id==v),t=today();h.log[t]?delete h.log[t]:h.log[t]=1;await API.saveMe(me);draw();break}
+case'view':if(view=='alerts'&&v!='alerts')mark();sett=false;view=v;draw();scrollTo(0,0);break;
+case'tick':{const h=me.habits.find(x=>x.id==v),t=today();if(!h)break;h.log=h.log||{};h.log[t]?delete h.log[t]:h.log[t]=1;await API.saveMe(me);draw();break}
 case'del':me.habits=me.habits.filter(x=>x.id!=v);await API.saveMe(me);draw();break;
 case'add':{const n=$('#nh').value.trim();if(!n)break;me.habits.push({id:Date.now()+'',name:n,log:{}});await API.saveMe(me);draw();break}
 case'am':me.habits.push({id:Date.now()+'',name:v,log:{},am:1});await API.saveMe(me);draw();break;
 case'amall':AM.filter(x=>!me.habits.some(h=>h.name==x)).forEach((x,i)=>me.habits.push({id:Date.now()+'-'+i,name:x,log:{},am:1}));await API.saveMe(me);draw();break;
 case'clk':tp[v]=!tp[v];draw();break;
-case'tdone':{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const d=new Date($('#td'+v).value+'T'+$('#th'+v).value+':'+$('#tm'+v).value).getTime();if(!(d>Date.now()))throw Error('Pick a time in the future.');me.habits.find(x=>x.id==v).due=d;tp[v]=false;await API.saveMe(me);draw();break}
-case'tclr':me.habits.find(x=>x.id==v).due=0;await API.saveMe(me);draw();break;
-case'stop':{clearInterval(rid);ring=null;const h=me.habits.find(x=>x.id==v);h.due=0;$('#al').hidden=true;await API.saveMe(me);draw();break}
+case'tdone':{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();const d=new Date($('#td'+v).value+'T'+$('#th'+v).value+':'+$('#tm'+v).value).getTime();if(!(d>Date.now()))throw Error('Pick a time in the future.');const hh=me.habits.find(x=>x.id==v);if(!hh)break;hh.due=d;tp[v]=false;await API.saveMe(me);draw();break}
+case'tclr':{const hh=me.habits.find(x=>x.id==v);if(hh)hh.due=0;await API.saveMe(me);draw();break}
+case'stop':{clearInterval(rid);ring=null;const h=me.habits.find(x=>x.id==v);if(h)h.due=0;$('#al').hidden=true;await API.saveMe(me);draw();break}
 case'share':pg={d:done(today()),n:me.habits.length,s:streak(),l:me.habits.filter(h=>h.log[today()]).map(h=>h.name).slice(0,6)};draft=draft||'#BuildDaily';view='colony';flt='all';draw();break;
 case'rmpg':pg=null;draw();break;case'flt':flt=v;draw();break;case'rm':imgs.splice(v,1);draw();break;
 case'post':{if(!draft.trim()&&!imgs.length&&!pg)break;const p={uid:me.id,username:me.username,role:me.role,ph:me.photo||'',text:draft.trim(),imgs,ts:Date.now(),likes:[],reshares:[],comments:[],views:0};if(pg)p.prog=pg;await API.add(p);draft='';imgs=[];pg=null;draw();break}
 case'open':openP(v);break;case'close':openId=null;mod();break;case'rpl':reply=v;mod();$('#ci').focus();break;case'nr':reply=null;mod();break;
-case'like':{const p=getP(v),on=(p.likes||[]).includes(me.id);await API.patch(v,{k:on?'unlike':'like',uid:me.id});if(!on)ping(p,'like');break}
-case'rs':{const p=getP(v),o=p.of||p.id;
+case'like':{const p=getP(v);if(!p)break;const on=(p.likes||[]).includes(me.id);await API.patch(v,{k:on?'unlike':'like',uid:me.id});if(!on)ping(p,'like');break}
+case'rs':{const p=getP(v);if(!p)break;const o=p.of||p.id;
 if((p.reshares||[]).includes(me.id)||posts.some(x=>x.by==me.id&&x.of==o)){await fs.doc('posts/'+o).update({reshares:FV.arrayRemove(me.id)});if(o!=p.id)await fs.doc('posts/'+p.id).update({reshares:FV.arrayRemove(me.id)}).catch(console.warn);const s=await fs.collection('posts').where('by','==',me.id).where('of','==',o).get();await Promise.all(s.docs.map(d=>d.ref.delete()));break}
 await API.patch(o,{k:'r',uid:me.id});if(o!=p.id)await API.patch(p.id,{k:'r',uid:me.id}).catch(console.warn);Promise.resolve(ping(p,'reshare')).catch(console.warn);const c={uid:p.uid,username:p.username,role:p.role,ph:p.ph||'',text:p.text,imgs:p.imgs||[],via:me.username,by:me.id,of:o,ots:p.ots||p.ts,ts:Date.now(),likes:[],reshares:[],comments:[],views:0};if(p.prog)c.prog=p.prog;await API.add(c);break}
-case'send':{const t=$('#ci').value.trim();if(!t)break;const p=getP(openId),pr=reply&&(p.comments||[]).find(x=>x.id==reply),c={id:Date.now()+'-'+me.id.slice(0,5),p:reply||null,u:me.username,uid:me.id,t,ts:Date.now()};await API.patch(openId,{k:'c',c});ping(p,'comment');if(pr&&pr.uid!=me.id&&pr.uid!=p.uid)API.note({to:pr.uid,from:me.id,fromName:me.username,type:'reply',postId:p.id,snip:t.slice(0,90),ts:Date.now(),read:false});reply=null;if(!posts.includes(p)){p.comments=[...(p.comments||[]),c]}break}
-case'nt':{const n=notes.find(x=>x.id==v);if(n&&!n.read)fs.doc('notes/'+v).update({read:true});if(n.type=='follow'){view='colony';draw()}else openP(n.postId);break}
+case'send':{const t=$('#ci').value.trim();if(!t)break;const p=getP(openId);if(!p)break;const pr=reply&&(p.comments||[]).find(x=>x.id==reply),c={id:Date.now()+'-'+me.id.slice(0,5),p:reply||null,u:me.username,uid:me.id,t,ts:Date.now()};await API.patch(openId,{k:'c',c});ping(p,'comment');if(pr&&pr.uid!=me.id&&pr.uid!=p.uid)API.note({to:pr.uid,from:me.id,fromName:me.username,type:'reply',postId:p.id,snip:t.slice(0,90),ts:Date.now(),read:false});reply=null;if(!posts.includes(p)){p.comments=[...(p.comments||[]),c]}break}
+case'nt':{const n=notes.find(x=>x.id==v);if(!n)break;if(!n.read)fs.doc('notes/'+v).update({read:true});if(n.type=='follow'){view='colony';draw()}else openP(n.postId);break}
 case'tag':openId=null;mod();view='colony';draw();break;
 case'fol':{const on=fl().includes(v),nf=on?fl().filter(x=>x!=v):[...fl(),v];await API.saveMe({...me,following:nf});me.following=nf;if(!on)API.note({to:v,from:me.id,fromName:me.username,type:'follow',ts:Date.now(),read:false}).catch(console.warn);draw();mod();break}
 case'mt':mt=v;draw();break;
@@ -54,4 +54,5 @@ case'exp':{const j=new Blob([JSON.stringify({profile:me,posts:posts.filter(p=>p.
 case'delacc':if(confirm('Permanently delete your account, habits and posts? This cannot be undone.')){await API.del();me=null;start();draw()}break;
 case'out':API.out();me=null;sett=false;start();draw();break}}catch(x){bad(x)}});
 boot();
+
   
