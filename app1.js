@@ -1,10 +1,10 @@
 const FB={apiKey:"AIzaSyB1BFfB1fBTdujtquhpcvd_8kachFmZQ2c",authDomain:"grind-colony-7defd.firebaseapp.com",projectId:"grind-colony-7defd",storageBucket:"grind-colony-7defd.firebasestorage.app",messagingSenderId:"530375923026",appId:"1:530375923026:web:99751367e4636f59b6d68b"};
 firebase.initializeApp(FB);const fa=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue,$=s=>document.querySelector(s),app=$('#app');try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const VER=['grindcolony','grind_colony','grind-colony'],VB='<svg class="vb" viewBox="0 0 24 24" role="img" aria-label="Verified"><circle cx="12" cy="12" r="10.5" fill="#B8860B" stroke="#6B4410" stroke-width="1.5"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFF1C2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',vb=u=>String(u).replace(/[^a-z0-9]/gi,'').toLowerCase()=='grindcolony'?VB:'';
 const ACS=()=>({url:location.origin+location.pathname});
-let me=null,posts=[],notes=[],view='hive',flt='all',imgs=[],draft='',pg=null,openId=null,reply=null,mode='in',q='',pp=[],tp={},mt='out',msg='',unsub=[],extra={},seen=new Set(L('gc_sv','[]'));
+let sett=false,me=null,posts=[],notes=[],view='hive',flt='all',imgs=[],draft='',pg=null,openId=null,reply=null,mode='in',q='',pp=[],tp={},mt='out',msg='',unsub=[],extra={},seen=new Set(L('gc_sv','[]'));
 const ROLES=['Student','Salary earner','Business owner'],AM=['Drink water first thing','Work out for 20 minutes','Check emails and calendar','Plan your top 3 tasks','Read or learn for 15 minutes','Pray, meditate or reflect','Eat a proper breakfast','Review your goals'];
 const CUR=['USD','EUR','GBP','NGN','GHS','KES','ZAR','EGP','MAD','XOF','INR','AED','SAR','CAD','AUD','BRL','MXN','CNY','JPY','TRY','CHF'],OUT=['Food','Transport','Bills','Rent','Business costs','Learning','Savings','Other'],INC=['Salary','Business sales','Side income','Gift','Other'];
 const dk=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),back=n=>{const d=new Date();d.setDate(d.getDate()-n);return dk(d)},today=()=>back(0);
@@ -13,13 +13,14 @@ function streak(){let n=0,i=done(today())?0:1;while(me.habits.length&&done(back(
 function hs(h){let n=0,i=h.log[today()]?0:1;while(h.log[back(i)]){n++;i++}return n}
 const ago=t=>{const m=(Date.now()-t)/6e4;return m<1?'now':m<60?~~m+'m':m<1440?~~(m/60)+'h':~~(m/1440)+'d'};
 const p2=n=>String(n).padStart(2,'0'),hms=ms=>{const s=Math.max(0,~~(ms/1e3));return p2(~~(s/3600))+':'+p2(~~(s%3600/60))+':'+p2(s%60)};
-const fl=()=>me.following||[],av=(n,ph,c='')=>ph?`<img class="av ${c}" src="${ph}" alt="">`:`<b class="av ${c}">${esc(n[0].toUpperCase())}</b>`;
+const fl=()=>me.following||[],av=(n,ph,c='')=>ph?`<img class="av ${c}" src="${ph}" alt="">`:`<b class="av ${c}">${esc(String(n||'?')[0].toUpperCase())}</b>`;
 const tx=t=>esc(t).replace(/#(\w+)/g,'<b class="ht" data-a="tag" data-v="$1">#$1</b>');
 const getP=id=>posts.find(p=>p.id==id)||extra[id];
 let fx=L('gc_fx','null');if(!fx||Date.now()-fx.t>864e5)fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json()).then(j=>{if(j.rates){fx={t:Date.now(),r:j.rates};S('gc_fx',fx)}}).catch(()=>{});
 const cv=(a,f,t)=>f==t?a:(fx&&fx.r[f]&&fx.r[t])?a/fx.r[f]*fx.r[t]:null,fmt=(n,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(n)}catch(e){return c+' '+n.toFixed(2)}};
 const mo=()=>me.money||(me.money={base:'USD',tx:[]});
 
+const fixMe=m=>{if(m){m.habits=(Array.isArray(m.habits)?m.habits:[]).filter(Boolean).map(h=>({...h,log:(h.log&&typeof h.log=='object')?h.log:{}}));if(!Array.isArray(m.following))m.following=[]}return m};
 const API={
 async signUp(u,p,role,email){const k=u.toLowerCase();if((await fs.doc('usernames/'+k).get()).exists)throw Error('That username is taken. Try another.');
 const c=await fa.createUserWithEmailAndPassword(email,p);
@@ -27,8 +28,8 @@ await fs.doc('usernames/'+k).set({uid:c.user.uid,n:u});await fs.doc('users/'+c.u
 try{await c.user.sendEmailVerification(ACS())}catch(e){}await fa.signOut();throw Error('Account created. Open the verification link we emailed you (check spam), then sign in.')},
 async signIn(email,p){const c=await fa.signInWithEmailAndPassword(email,p);
 if(!c.user.emailVerified){try{await c.user.sendEmailVerification(ACS())}catch(e){}await fa.signOut();throw Error('Email not verified. We just sent a fresh link. Open it, then sign in.')}
-return(await fs.doc('users/'+c.user.uid).get()).data()},
-restore(){return new Promise(r=>fa.onAuthStateChanged(async u=>r(u&&u.emailVerified?(await fs.doc('users/'+u.uid).get()).data():null)))},
+return fixMe((await fs.doc('users/'+c.user.uid).get()).data())},
+restore(){return new Promise(r=>fa.onAuthStateChanged(async u=>r(u&&u.emailVerified?fixMe((await fs.doc('users/'+u.uid).get()).data()):null)))},
 saveMe:m=>fs.doc('users/'+m.id).set(m),out:()=>fa.signOut(),
 reset:async e=>{try{await fa.sendPasswordResetEmail(e,ACS())}catch(x){}},
 watchN:(id,cb)=>fs.collection('notes').where('to','==',id).limit(80).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
@@ -55,3 +56,4 @@ ${h.due&&!o?`<div class="sub"><span class="cd" data-cd="${h.id}">${hms(h.due-Dat
 return`<h1>My hive<span class="priv">Only you see this</span></h1><div class="card"><div class="stats"><div><b>${d}/${n}</b><span>done today</span></div><div><b>${streak()}</b><span>day streak</span></div><div><b>${n?Math.round(w/(n*7)*100):0}%</b><span>this week</span></div></div><div class="comb">${[0,1,2,3].map(r=>`<div class="r">${cells.slice(r*7,r*7+7).join('')}</div>`).join('')}</div><p class="note">Gold cell: every habit done. Blue: some. Red dot: today.</p></div>
 <div class="card"><h2>Morning routine</h2>${rem.length?`<div class="chips" style="margin-top:10px">${rem.map(x=>`<button class="pick" data-a="am" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div><button class="btn sm" data-a="amall" style="margin-top:12px">Add full routine</button>`:'<p class="note">Full routine added.</p>'}</div>
 <div class="card"><h2>Today’s habits</h2>${n?me.habits.slice().sort((a,b)=>!!b.am-!!a.am).map(row).join(''):'<p class="empty">No habits yet. Add the first one you will repeat daily.</p>'}<div class="add"><input id="nh" maxlength="50" placeholder="e.g. Study 2 hours, Call 5 leads"><button class="btn sm" data-a="add">Add habit</button></div></div><button class="btn" data-a="share">Share today’s progress</button>`}
+  
