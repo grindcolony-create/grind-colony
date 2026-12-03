@@ -25,7 +25,7 @@ case'go':{const em=$('#e').value.trim(),p=$('#p').value,u=$('#u')&&$('#u').value
 if(mode=='up'){if(!/^[a-z0-9_]{3,20}$/i.test(u))throw Error('Username: 3–20 letters, numbers or _.');if(!$('#ok').checked)throw Error('Confirm you are 16+ and accept the Terms and Privacy Policy.')}
 me=await API[mode=='up'?'signUp':'signIn'](mode=='up'?u:em,p,$('#r')&&$('#r').value,em);view='colony';start();draw();break}
 case'forgot':{const em=$('#e').value.trim();if(!em)throw Error('Type your email first.');await API.reset(em);msg='If that account exists, a reset link is on its way.';draw();break}
-case'view':if(view=='alerts'&&v!='alerts')mark();view=v;draw();break;
+case'view':if(view=='alerts'&&v!='alerts')mark();sett=false;view=v;
 case'tick':{const h=me.habits.find(x=>x.id==v),t=today();h.log[t]?delete h.log[t]:h.log[t]=1;await API.saveMe(me);draw();break}
 case'del':me.habits=me.habits.filter(x=>x.id!=v);await API.saveMe(me);draw();break;
 case'add':{const n=$('#nh').value.trim();if(!n)break;me.habits.push({id:Date.now()+'',name:n,log:{}});await API.saveMe(me);draw();break}
