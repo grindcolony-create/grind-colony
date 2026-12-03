@@ -1,7 +1,7 @@
 /* Grind Colony: gold verified badge + tap-to-zoom photos.
    (The old search bar that used to live here was removed: searchbar.js now provides the one search bar.) */
 (()=>{
-const BADGE='<svg class="gcv" viewBox="0 0 24 24" role="img" aria-label="Verified account" style="width:1.05em;height:1.05em;vertical-align:-.15em;margin-right:4px;flex:none"><circle cx="12" cy="12" r="10.5" fill="#B8860B" stroke="#6B4410" stroke-width="1.5"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFF1C2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const BADGE='<svg class="gcv" viewBox="0 0 24 24" role="img" aria-label="Verified account" style="width:1.05em;height:1.05em;vertical-align:-.15em;margin-left:4px;flex:none"><circle cx="12" cy="12" r="10.5" fill="#B8860B" stroke="#6B4410" stroke-width="1.5"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFF1C2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const isGC=s=>String(s).replace(/[^a-z0-9]/gi,'').toLowerCase()=='grindcolony';
 let raf=0;
 function mark(){raf=0;document.querySelectorAll('strong,b,button.lnk,h1,h2,span[role=button]').forEach(el=>{
