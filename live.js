@@ -2,7 +2,7 @@
    1. Colony comes before My hive (menu order and the page you land on)
    2. You stay on the same page after a refresh (page, Colony filter, Money tab, scroll)
    3. Likes, reposts, replies and views update instantly, no refresh needed
-   4. Habit alarm: 15 seconds getting louder, 15 seconds quiet, then repeats until Stop */
+   4. Habit alarm: 15 seconds getting louder, 5 seconds quiet, then repeats until Stop (also in the background) */
 (()=>{
 if(window.__gcLive)return;window.__gcLive=1;
 const PAGES=['hive','colony','alerts','money','me'],FLT=['all','fol','path','mine'],MT=['out','in'],KEY='gc_state';
@@ -131,21 +131,68 @@ const flash=m=>{let b=document.getElementById('gcerr');
  const c=String(e&&e.code||e&&e.message||e);
  flash(c.includes('permission')?'Firebase blocked a '+k+' write (permission-denied). Update your Firestore rules.':'Firebase '+k+' error: '+c);throw e})}});
 
-/* 4. Alarm: 15 seconds louder and louder, 15 seconds quiet, repeat until Stop */
+/* 4. Alarm: 15 seconds getting louder, 5 seconds quiet, repeat until Stop.
+   Works with the app in the background:
+   - the beeps are scheduled on the audio clock (not on timers that phones slow down in the background)
+   - a Web Worker clock + a silent keep-alive audio track stop the browser from freezing the page
+   - a system notification (with its own sound/vibration) is shown too, as a backup */
+const ON=15000,OFF=5000,CYC=ON+OFF,STEP=600,NB=Math.floor(ON/STEP);
+let master=null,nodes=[],ctx0=0,nextC=0,wall0=0,lastK=-1,sc=0,wk=null,ka=null,armed=new Map();
+const reg=()=>('serviceWorker'in navigator)?navigator.serviceWorker.ready.catch(()=>null):Promise.resolve(null);
+const canNote=()=>'Notification'in window&&Notification.permission=='granted';
+function audio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!='running')AC.resume()}catch(e){}return AC}
+function tone(t,v,f){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+.25);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+.32);nodes.push(o);o.onended=()=>{const k=nodes.indexOf(o);if(k>-1)nodes.splice(k,1)}}
+function burst(t0){for(let i=0;i<NB;i++)tone(t0+i*STEP/1000,Math.max(.0002,(.1+.9*i/(NB-1))*.7),(sc++%2)?988:784)}
+function ahead(){if(!AC||!master)return;while(ctx0+nextC*CYC/1000<AC.currentTime+45){burst(ctx0+nextC*CYC/1000);nextC++}}
+function killSound(){nodes.forEach(o=>{try{o.stop()}catch(e){}});nodes=[];if(master){try{master.disconnect()}catch(e){}master=null}try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
+function closeNotes(tag){reg().then(r=>r&&r.getNotifications&&r.getNotifications({tag:tag,includeTriggered:true}).then(l=>l.forEach(n=>n.close()))).catch(()=>{})}
+function ringNote(h){if(!canNote())return;reg().then(r=>r&&r.showNotification('⏰ Time’s up',{body:h.name,tag:'gc-ring',renotify:true,requireInteraction:true,silent:false,vibrate:[400,200,400,200,400,200,400],icon:'icon-192.png',badge:'icon-192.png',actions:[{action:'stop',title:'Stop'}],data:{id:h.id}})).catch(()=>{})}
+/* silent audio loop: keeps the page alive while it is in the background */
+function wav(){const r=8000,n=r,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)b.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,r,true);b.setUint32(28,r*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)b.setInt16(44+i*2,i%2?2:-2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function keepAlive(on){
+ if(on){if(!ka){try{ka=new Audio(wav());ka.loop=true;ka.setAttribute('playsinline','')}catch(e){ka=null;return}}
+  if(ka.paused){const p=ka.play();if(p&&p.catch)p.catch(()=>{})}
+  try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:ring?'Alarm ringing':'Alarm is set',artist:'Grind Colony',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'}]});navigator.mediaSession.playbackState='playing'}}catch(e){}}
+ else if(ka&&!ka.paused){ka.pause();try{if('mediaSession'in navigator)navigator.mediaSession.playbackState='none'}catch(e){}}}
+/* backup: ask the system to show a notification at the due time (browsers that support it, works even if the page is closed) */
+function triggers(){
+ if(!canNote()||typeof TimestampTrigger=='undefined'||!('showTrigger'in Notification.prototype))return;
+ const want=new Map();if(me&&me.habits)me.habits.forEach(h=>{if(h.due&&h.due>Date.now())want.set(h.id,h)});
+ armed.forEach((d,id)=>{if(!want.has(id)||want.get(id).due!==d){closeNotes('gc-due-'+id);armed.delete(id)}});
+ want.forEach((h,id)=>{if(armed.get(id)===h.due)return;armed.set(id,h.due);
+  reg().then(r=>r&&r.showNotification('⏰ Time’s up',{body:h.name,tag:'gc-due-'+id,requireInteraction:true,vibrate:[400,200,400,200,400],icon:'icon-192.png',badge:'icon-192.png',showTrigger:new TimestampTrigger(h.due),data:{id:id}})).catch(()=>armed.delete(id))})}
+function ringTick(){
+ if(!ring){killSound();closeNotes('gc-ring');clearInterval(rid);rid=null;return}
+ audio();ahead();
+ const k=Math.floor((Date.now()-wall0)/CYC);
+ if(k!==lastK){lastK=k;const h=me&&me.habits.find(x=>x.id==ring);
+  if(document.hidden&&h)ringNote(h);
+  if(!document.hidden&&navigator.vibrate){const p=[];for(let i=0;i<NB;i++)p.push(300,300);navigator.vibrate(p)}}}
 alarm=function(h){
- ring=h.id;const t0=Date.now();
- try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+ ring=h.id;audio();killSound();
  const a=$('#al');a.hidden=false;
  a.innerHTML='Time’s up: '+esc(h.name)+'<button data-a="stop" data-v="'+h.id+'">Stop</button>';
- let n=0;
- const pulse=()=>{
-  const ph=(Date.now()-t0)%30000;if(ph>=15000||!AC)return;
-  try{const v=Math.max(.0002,(.1+.9*(ph/15000))*.7),o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
-   o.type='square';o.frequency.value=(n++%2)?988:784;
-   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+.25);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
-   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32)}catch(e){}
-  if(navigator.vibrate)navigator.vibrate(200)};
- pulse();rid=setInterval(pulse,600)};
+ if(AC){master=AC.createGain();master.gain.value=1;master.connect(AC.destination);ctx0=AC.currentTime+.05;nextC=0;sc=0}
+ wall0=Date.now();lastK=-1;keepAlive(true);
+ clearInterval(rid);rid=setInterval(ringTick,1000);ringTick()};
+/* one clock for everything. A Web Worker keeps ticking in the background where normal timers are slowed down */
+function loop(){
+ if(me&&me.habits&&!ring){const n=Date.now(),h=me.habits.find(x=>x.due&&x.due<=n);if(h)alarm(h)}
+ if(ring)ringTick();
+ const pend=!!(me&&me.habits&&me.habits.some(x=>x.due&&x.due>Date.now()));
+ keepAlive(pend||!!ring);triggers()}
+try{const u=URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'],{type:'text/javascript'}));wk=new Worker(u);wk.onmessage=loop}catch(e){wk=null;setInterval(loop,1000)}
+['visibilitychange','pageshow','focus','online'].forEach(ev=>addEventListener(ev,loop));
+/* first touch after a page load unlocks sound; setting a reminder also asks for notification permission */
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{audio();loop()},{capture:true,passive:true}));
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;
+ if(b.dataset.a=='tdone'){audio();keepAlive(true);try{if('Notification'in window&&Notification.permission=='default')Notification.requestPermission().then(loop)}catch(x){}}
+ if(b.dataset.a=='stop'){killSound();closeNotes('gc-ring');closeNotes('gc-due-'+b.dataset.v);armed.delete(b.dataset.v)}},true);
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='gc-stop'){const b=document.querySelector('#al [data-a="stop"]');if(b)b.click()}});
 
 if(me){start();draw()}
 })();
