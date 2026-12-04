@@ -12,15 +12,36 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="app1.js?v=16" defer></script>
-<script src="app2.js?v=16" defer></script>
-<script src="app3.js?v=16" defer></script>
-<script src="fixes.js?v=16" defer></script>
-<script src="buzz.js?v=16" defer></script>
-<script src="searchbar.js?v=16" defer></script>
-<script src="live.js?v=16" defer></script>
-<script src="profiles.js?v=16" defer></script>
-<script src="back.js?v=16" defer></script>
-<script src="pwa.js?v=16" defer></script>
-<script src="report.js?v=16" defer></script>
+<script src="app1.js?v=17" defer></script>
+<script src="app2.js?v=17" defer></script>
+<script src="app3.js?v=17" defer></script>
+<script src="fixes.js?v=17" defer></script>
+<script src="buzz.js?v=17" defer></script>
+<script src="searchbar.js?v=17" defer></script>
+<script src="live.js?v=17" defer></script>
+<script src="profiles.js?v=17" defer></script>
+<script src="back.js?v=17" defer></script>
+<script src="pwa.js?v=17" defer></script>
+<script src="report.js?v=17" defer></script>
+<script>
+/* Grind Colony page keeper: stays on the same page after a refresh (works on its own, even if another script is stale) */
+(function(){
+var OK=['hive','colony','alerts','money','me'],K='gc_pg',touched=false,done=false;
+function g(f){try{return f()}catch(e){}}
+function saved(){var h=(location.hash||'').slice(1);if(OK.indexOf(h)>-1)return h;
+ var s=g(function(){return localStorage.getItem(K)})||g(function(){return sessionStorage.getItem(K)});return OK.indexOf(s)>-1?s:null}
+['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,function(){touched=true},{capture:true,passive:true})});
+function save(){if(typeof me=='undefined'||!me||OK.indexOf(view)<0)return;
+ g(function(){localStorage.setItem(K,view)});g(function(){sessionStorage.setItem(K,view)});
+ g(function(){if(location.hash!=='#'+view)history.replaceState(null,'','#'+view)})}
+setInterval(function(){
+ if(typeof me=='undefined'||!me)return;
+ if(!done){done=true;var s=saved();if(s&&!touched&&s!==view){view=s;try{draw()}catch(e){}}}
+ save()},300);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+/* warning if live.js (alarm + live updates) did not load. Delete this block once everything works */
+addEventListener('load',function(){setTimeout(function(){if(!window.__gcLive){var d=document.createElement('div');d.textContent='Update incomplete: live.js did not load. Re-upload live.js, then close and reopen the app.';d.style.cssText='position:fixed;left:8px;right:8px;bottom:80px;z-index:99;background:#B00020;color:#fff;padding:10px 12px;border-radius:12px;font:14px system-ui';document.body.appendChild(d)}},2000)});
+})();
+</script>
 </body></html>
