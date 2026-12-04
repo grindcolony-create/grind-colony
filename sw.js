@@ -1,5 +1,5 @@
-const V='gc-v8';
-const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','searchbar.js','live.js'];
+const V='gc-v9';
+const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','buzz.js','searchbar.js','live.js','report.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));
 });
@@ -29,5 +29,9 @@ self.addEventListener('fetch',e=>{
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.length?l[0].focus():clients.openWindow('./')));
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{
+    if(e.action==='stop'){l.forEach(c=>c.postMessage({type:'gc-stop'}));return}
+    if(l.length){l.forEach(c=>c.postMessage({type:'gc-wake'}));return l[0].focus()}
+    return clients.openWindow('./');
+  }));
 });
