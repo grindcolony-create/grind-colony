@@ -243,6 +243,9 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   'BEGIN:VALARM','TRIGGER:PT0S','ACTION:AUDIO','END:VALARM','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+nm,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='grind-colony-alarm.ics';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1500)});
 
+/* build label: lets you confirm the newest version is running (safe to delete) */
+{const b=document.createElement('div');b.textContent='build 13';b.style.cssText='position:fixed;top:2px;right:6px;font:10px system-ui;opacity:.6;z-index:5;pointer-events:none';document.body.appendChild(b)}
+
 if(me){start();draw()}
 })();
-     
+   
