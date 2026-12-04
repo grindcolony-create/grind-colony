@@ -187,9 +187,23 @@ function tone(t,v,f,m,list){const o=AC.createOscillator(),g=AC.createGain();o.ty
 /* one 15 second burst starting at audio-clock time t0 (beeps already in the past are skipped) */
 function burst(t0,m,list){const now=AC.currentTime;for(let i=0;i<NB;i++){const t=t0+i*STEP/1000;if(t<now-.01)continue;
  tone(t,Math.max(.0002,(.1+.9*i/(NB-1))*.7),(i%2)?988:784,m,list)}}
-function ahead(){if(!AC||!master)return;
+function ahead(){if(!AC||!master||elRing)return;
  nextC=Math.max(nextC,Math.floor((AC.currentTime-ctx0)*1000/CYC));
  while(ctx0+nextC*CYC/1000<AC.currentTime+45){burst(ctx0+nextC*CYC/1000,master,nodes);nextC++}}
+/* The alarm sound is now ALSO a real audio file played by an <audio> element (20 s loop: 15 s getting louder, 5 s quiet).
+   Phones suspend Web Audio when the screen is off but keep playing audio elements, so this is what rings in the background.
+   Web Audio stays as the fallback if the browser refuses to play the file. */
+let ra=null,elRing=false,rwav=null;
+function ringWav(){if(rwav)return rwav;const r=16000,n=r*20,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)b.setUint8(o+i,t.charCodeAt(i))};
+ w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,r,true);b.setUint32(28,r*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+ for(let i=0;i<NB;i++){const t0=i*STEP/1000,f=(i%2)?988:784,v=(.1+.9*i/(NB-1))*.7*26000,s0=Math.floor(t0*r),len=Math.floor(.3*r);
+  for(let j=0;j<len;j++){const t=j/r,env=Math.max(0,Math.min(1,t/.02,(.3-t)/.05));b.setInt16(44+(s0+j)*2,Math.round((Math.sin(2*Math.PI*f*t)>=0?1:-1)*v*env),true)}}
+ rwav=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));return rwav}
+function primeEl(){if(ra)return;try{ra=new Audio(ringWav());ra.loop=true;ra.preload='auto';ra.setAttribute('playsinline','');
+ ra.addEventListener('pause',()=>{if(ring&&elRing&&ra){const p=ra.play();if(p&&p.catch)p.catch(()=>{elRing=false})}})}catch(e){ra=null}}
+function elStart(){try{primeEl();if(!ra)return;ra.currentTime=0;const p=ra.play();
+ if(p&&p.then)p.then(()=>{if(ring){elRing=true;killSound();preKill()}else elStop()}).catch(()=>{elRing=false})}catch(e){elRing=false}}
+function elStop(){elRing=false;if(ra){try{ra.pause();ra.currentTime=0}catch(e){}}}
 function stopList(l){l.forEach(o=>{try{o.stop()}catch(e){}});l.length=0}
 function killSound(){stopList(nodes);nodes=[];if(master){try{master.disconnect()}catch(e){}master=null}try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}}
 function preKill(){if(pre){stopList(pre.list);try{pre.m.disconnect()}catch(e){}pre=null}}
@@ -212,9 +226,12 @@ function wav(){const r=44100,n=r,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)
  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,r,true);b.setUint32(28,r*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
  for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.round(Math.sin(2*Math.PI*50*i/r)*900),true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function keepAlive(on){
- if(on){if(!ka){try{ka=new Audio(wav());ka.loop=true;ka.setAttribute('playsinline','')}catch(e){ka=null;return}}
+ if(on){if(!ka){try{ka=new Audio(wav());ka.loop=true;ka.setAttribute('playsinline','');ka.addEventListener('pause',()=>setTimeout(loop,200))}catch(e){ka=null;return}}
+  primeEl();
   if(ka.paused){const p=ka.play();if(p&&p.catch)p.catch(()=>{})}
-  try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:ring?'Alarm ringing':'Alarm is set',artist:'Grind Colony',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'}]});navigator.mediaSession.playbackState='playing'}}catch(e){}}
+  try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:ring?'Alarm ringing':'Alarm is set',artist:'Grind Colony',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'}]});navigator.mediaSession.playbackState='playing';
+   const stp=()=>{if(ring){const b=document.querySelector('#al [data-a="stop"]');if(b)b.click()}else if(ka&&ka.paused)ka.play().catch(()=>{})};
+   navigator.mediaSession.setActionHandler('pause',stp);navigator.mediaSession.setActionHandler('stop',stp)}}catch(e){}}
  else if(ka&&!ka.paused){ka.pause();try{if('mediaSession'in navigator)navigator.mediaSession.playbackState='none'}catch(e){}}}
 /* backup: ask the system to show a notification at the due time (browsers that support it, works even if the page is closed) */
 function triggers(){
@@ -224,8 +241,10 @@ function triggers(){
  want.forEach((h,id)=>{if(armed.get(id)===h.due)return;armed.set(id,h.due);
   reg().then(r=>r&&r.showNotification('⏰ Time’s up',{body:h.name,tag:'gc-due-'+id,requireInteraction:true,vibrate:[400,200,400,200,400],icon:'icon-192.png',badge:'icon-192.png',showTrigger:new TimestampTrigger(h.due),data:{id:id}})).catch(()=>armed.delete(id))})}
 function ringTick(){
- if(!ring){killSound();closeNotes('gc-ring');clearInterval(rid);rid=null;return}
- audio();ahead();
+ if(!ring){killSound();elStop();closeNotes('gc-ring');clearInterval(rid);rid=null;return}
+ audio();
+ if(!elRing&&!master&&AC&&AC.state=='running'){master=AC.createGain();master.gain.value=1;master.connect(AC.destination);ctx0=AC.currentTime+.05;nextC=0}
+ ahead();
  const k=Math.floor((Date.now()-wall0)/CYC);
  if(k!==lastK){lastK=k;const h=me&&me.habits.find(x=>x.id==ring);
   if(document.hidden&&h)ringNote(h);
@@ -238,32 +257,9 @@ alarm=function(h){
   if(pre&&pre.id==h.id&&pre.due==h.due){master=pre.m;nodes=pre.list;ctx0=pre.c0;nextC=pre.n;wall0=pre.due;pre=null}   /* sound is already scheduled: keep it */
   else{preKill();master=AC.createGain();master.gain.value=1;master.connect(AC.destination);ctx0=AC.currentTime+.05;nextC=0;wall0=Date.now()}}
  else wall0=Date.now();
- lastK=-1;keepAlive(true);
+ lastK=-1;keepAlive(true);elStart();
  clearInterval(rid);rid=setInterval(ringTick,1000);ringTick()};
 /* the countdown is always worked out from the real clock */
 function cdTick(){if(!me||!me.habits)return;document.querySelectorAll('[data-cd]').forEach(el=>{const h=me.habits.find(x=>x.id==el.dataset.cd);if(!h||!h.due)return;
  const r=h.due-Date.now(),s=r>0?hms(r):'Time’s up';if(el.textContent!==s)el.textContent=s})}
-/* one clock for everything. A Web Worker keeps ticking in the background where normal timers are slowed down */
-function loop(){
- if(me&&me.habits&&!ring){const n=Date.now(),h=me.habits.find(x=>x.due&&x.due<=n);if(h)alarm(h)}
- if(ring)ringTick();
- const pend=!!(me&&me.habits&&me.habits.some(x=>x.due&&x.due>Date.now()));
- keepAlive(pend||!!ring);if(pend&&!ring)preArm();else if(!pend&&!ring)preKill();
- cdTick();triggers()}
-try{const u=URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000)'],{type:'text/javascript'}));wk=new Worker(u);wk.onmessage=loop}catch(e){wk=null;setInterval(loop,1000)}
-['visibilitychange','pageshow','focus','online','resume'].forEach(ev=>addEventListener(ev,loop));
-document.addEventListener('visibilitychange',loop);document.addEventListener('resume',loop);
-/* first touch after a page load unlocks sound; setting a reminder also asks for notification permission */
-['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{audio();loop()},{capture:true,passive:true}));
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;
- if(b.dataset.a=='tdone'){audio();keepAlive(true);try{if('Notification'in window&&Notification.permission=='default')Notification.requestPermission().then(loop)}catch(x){}setTimeout(loop,400)}
- if(b.dataset.a=='stop'){killSound();preKill();closeNotes('gc-ring');closeNotes('gc-due-'+b.dataset.v);armed.delete(b.dataset.v)}},true);
-if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='gc-stop'){const b=document.querySelector('#al [data-a="stop"]');if(b)b.click()}});
-
-/* Phone alarm buttons.
-   Android: sets a real alarm in the Clock app. iPhone: adds a Calendar event with an alert at the due time (iOS lets web apps do nothing closer) */
-const isAnd=/android/i.test(navigator.userAgent);
-const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const _hvL=hiveView;
-hiveView=function(){const h=_hvL.apply(this,arguments);if(!(isAnd||isIos)||!me)return h;
- return h.replace(/(<span class="cd" data-cd="([^"]+)">[^<]*<\/span>)/g,(m,a,id)=>{const x=m
+/
