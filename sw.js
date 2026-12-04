@@ -1,6 +1,7 @@
-const V='gc-v9';
+const V='gc-v10';
 const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','buzz.js','searchbar.js','live.js','report.js'];
 self.addEventListener('install',e=>{
+  self.skipWaiting();
   e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));
 });
 self.addEventListener('activate',e=>{
@@ -22,9 +23,9 @@ self.addEventListener('fetch',e=>{
     })());return;
   }
   e.respondWith((async()=>{
-    const c=await caches.open(V),hit=await c.match(r,{ignoreSearch:true});
-    const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>hit);
-    return hit||net;
+    const c=await caches.open(V);
+    try{const res=await fetch(r,{cache:'no-cache'});if(res.ok)c.put(r,res.clone());return res}
+    catch{const hit=await c.match(r,{ignoreSearch:true});return hit||Response.error()}
   })());
 });
 self.addEventListener('notificationclick',e=>{
