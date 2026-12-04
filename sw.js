@@ -1,4 +1,4 @@
-const V='gc-v11';
+const V='gc-v12';
 const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','buzz.js','searchbar.js','live.js','report.js'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
