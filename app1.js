@@ -1,4 +1,4 @@
-const FB={apiKey:"AIzaSyB1BFfB1fBTdujtquhpcvd_8kachFmZQ2c",authDomain:"grind-colony-7defd.firebaseapp.com",projectId:"grind-colony-7defd",storageBucket:"grind-colony-7defd.firebasestorage.app",messagingSenderId:"530375923026",appId:"1:530375923026:web:99751367e4636f59b6d68b"};
+const FB={apiKey:"AIzaSyBOhzK-7LoA1QIfb83XV_0b8JCWG2e_Fcc",authDomain:"grind-colony-eu.firebaseapp.com",projectId:"grind-colony-eu",storageBucket:"grind-colony-eu.firebasestorage.app",messagingSenderId:"563375813156",appId:"1:563375813156:web:023ecc2522d754154b9eb1"};
 firebase.initializeApp(FB);const fa=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue,$=s=>document.querySelector(s),app=$('#app');try{fs.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}},S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
@@ -34,7 +34,7 @@ saveMe:m=>fs.doc('users/'+m.id).set(m),out:()=>fa.signOut(),
 reset:async e=>{try{await fa.sendPasswordResetEmail(e,ACS())}catch(x){}},
 watchN:(id,cb)=>fs.collection('notes').where('to','==',id).limit(80).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
 note:n=>fs.collection('notes').add(n),readAll(ids){const b=fs.batch();ids.forEach(i=>b.update(fs.doc('notes/'+i),{read:true}));return b.commit()},
-watch:cb=>fs.collection('posts').orderBy('ts','desc').limit(100).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
+watch:cb=>fs.collection('posts').orderBy('ts','desc').limit(30).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
 add:p=>fs.collection('posts').add(p),view:id=>fs.doc('posts/'+id).update({views:FV.increment(1)}),
 patch(id,o){const d=fs.doc('posts/'+id);return d.update(o.k=='c'?{comments:FV.arrayUnion(o.c)}:o.k=='r'?{reshares:FV.arrayUnion(o.uid)}:{likes:o.k=='like'?FV.arrayUnion(o.uid):FV.arrayRemove(o.uid)})},
 async find(t){const s=await fs.collection('usernames').orderBy(firebase.firestore.FieldPath.documentId()).startAt(t).endAt(t+'\uf8ff').limit(8).get();return s.docs.map(d=>d.data().n||d.id)},
@@ -56,4 +56,3 @@ ${h.due&&!o?`<div class="sub"><span class="cd" data-cd="${h.id}">${hms(h.due-Dat
 return`<h1>My hive<span class="priv">Only you see this</span></h1><div class="card"><div class="stats"><div><b>${d}/${n}</b><span>done today</span></div><div><b>${streak()}</b><span>day streak</span></div><div><b>${n?Math.round(w/(n*7)*100):0}%</b><span>this week</span></div></div><div class="comb">${[0,1,2,3].map(r=>`<div class="r">${cells.slice(r*7,r*7+7).join('')}</div>`).join('')}</div><p class="note">Gold cell: every habit done. Blue: some. Red dot: today.</p></div>
 <div class="card"><h2>Morning routine</h2>${rem.length?`<div class="chips" style="margin-top:10px">${rem.map(x=>`<button class="pick" data-a="am" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div><button class="btn sm" data-a="amall" style="margin-top:12px">Add full routine</button>`:'<p class="note">Full routine added.</p>'}</div>
 <div class="card"><h2>Today’s habits</h2>${n?me.habits.slice().sort((a,b)=>!!b.am-!!a.am).map(row).join(''):'<p class="empty">No habits yet. Add the first one you will repeat daily.</p>'}<div class="add"><input id="nh" maxlength="50" placeholder="e.g. Study 2 hours, Call 5 leads"><button class="btn sm" data-a="add">Add habit</button></div></div><button class="btn" data-a="share">Share today’s progress</button>`}
-  
