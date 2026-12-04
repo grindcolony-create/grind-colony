@@ -1,4 +1,4 @@
-const KEY='AIzaSyB1BFfB1fBTdujtquhpcvd_8kachFmZQ2c',PID='grind-colony-7defd',LIMIT=20;
+const KEY='AIzaSyBOhzK-7LoA1QIfb83XV_0b8JCWG2e_Fcc',PID='grind-colony-eu',LIMIT=20;
 const SYS='You are Buzz, a friendly bee assistant inside the Grind Colony habit and organizer app. Help with simple tasks about habits, planning, studying, work, small business and money tracking. Be warm, practical and brief (under 120 words). Use plain text with no markdown symbols, except lines that start with "- " when listing. If asked about something unrelated or harmful, politely say you only help with habits, planning and everyday tasks. Reply in the same language as the user.';
 const cut=(s,n)=>String(s==null?'':s).slice(0,n);
 const P={
