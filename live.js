@@ -221,15 +221,27 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(b.dataset.a=='stop'){killSound();preKill();closeNotes('gc-ring');closeNotes('gc-due-'+b.dataset.v);armed.delete(b.dataset.v)}},true);
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='gc-stop'){const b=document.querySelector('#al [data-a="stop"]');if(b)b.click()}});
 
-/* Android: a button that also sets a real alarm in the phone's Clock app (rings even if the browser is closed) */
+/* Phone alarm buttons.
+   Android: sets a real alarm in the Clock app. iPhone: adds a Calendar event with an alert at the due time (iOS lets web apps do nothing closer) */
 const isAnd=/android/i.test(navigator.userAgent);
+const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const _hvL=hiveView;
-hiveView=function(){const h=_hvL.apply(this,arguments);if(!isAnd||!me)return h;
+hiveView=function(){const h=_hvL.apply(this,arguments);if(!(isAnd||isIos)||!me)return h;
  return h.replace(/(<span class="cd" data-cd="([^"]+)">[^<]*<\/span>)/g,(m,a,id)=>{const x=me.habits.find(y=>String(y.id)===id);
-  return x&&x.due&&x.due>Date.now()&&x.due-Date.now()<864e5?a+'<button class="pick" data-a="phal" data-v="'+id+'">📱 Also set phone alarm</button>':a})};
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="phal"]');if(!b||!me)return;
+  if(!(x&&x.due&&x.due>Date.now()))return a;
+  if(isAnd&&x.due-Date.now()<864e5)return a+'<button class="pick" data-a="phal" data-v="'+id+'">📱 Also set phone alarm</button>';
+  if(isIos)return a+'<button class="pick" data-a="ical" data-v="'+id+'">📅 Also add Calendar alert</button>';
+  return a})};
+const p2s=n=>String(n).padStart(2,'0');
+const icsT=d=>d.getFullYear()+p2s(d.getMonth()+1)+p2s(d.getDate())+'T'+p2s(d.getHours())+p2s(d.getMinutes())+p2s(d.getSeconds());
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="phal"],[data-a="ical"]');if(!b||!me)return;
  const h=me.habits.find(x=>String(x.id)===b.dataset.v);if(!h||!h.due)return;const d=new Date(h.due);
- location.href='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+d.getHours()+';i.android.intent.extra.alarm.MINUTES='+d.getMinutes()+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(h.name)+';B.android.intent.extra.alarm.SKIP_UI=true;end'});
+ if(b.dataset.a=='phal'){
+  location.href='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+d.getHours()+';i.android.intent.extra.alarm.MINUTES='+d.getMinutes()+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(h.name)+';B.android.intent.extra.alarm.SKIP_UI=true;end';return}
+ const nm=String(h.name).replace(/[,;\\\r\n]/g,' '),end=new Date(h.due+6e4);
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Grind Colony//EN','BEGIN:VEVENT','UID:gc-'+h.id+'-'+h.due+'@grindcolony','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+icsT(d),'DTEND:'+icsT(end),'SUMMARY:⏰ '+nm,
+  'BEGIN:VALARM','TRIGGER:PT0S','ACTION:AUDIO','END:VALARM','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:'+nm,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='grind-colony-alarm.ics';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1500)});
 
 if(me){start();draw()}
 })();
