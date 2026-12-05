@@ -28,7 +28,7 @@ await fs.doc('usernames/'+k).set({uid:c.user.uid,n:u});await fs.doc('users/'+c.u
 try{await c.user.sendEmailVerification(ACS())}catch(e){}await fa.signOut();throw Error('Account created. Open the verification link we emailed you (check spam), then sign in.')},
 async signIn(email,p){const c=await fa.signInWithEmailAndPassword(email,p);
 if(!c.user.emailVerified){try{await c.user.sendEmailVerification(ACS())}catch(e){}await fa.signOut();throw Error('Email not verified. We just sent a fresh link. Open it, then sign in.')}
-return fixMe((await fs.doc('users/'+c.user.uid).get()).data())},
+const s=await fs.doc('users/'+c.user.uid).get();if(!s.exists){await fa.signOut();const x=Error('Profile missing');x.code='app/no-profile';throw x}return fixMe(s.data())},
 restore(){return new Promise(r=>fa.onAuthStateChanged(async u=>r(u&&u.emailVerified?fixMe((await fs.doc('users/'+u.uid).get()).data()):null)))},
 saveMe:m=>fs.doc('users/'+m.id).set(m),out:()=>fa.signOut(),
 reset:async e=>{try{await fa.sendPasswordResetEmail(e,ACS());return}catch(x){const c=(x&&x.code)||'';
