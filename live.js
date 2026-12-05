@@ -189,18 +189,22 @@ if(me)draw();
 (()=>{
 /* update every visible card's count in place, even while someone is typing (the full redraw is skipped then) */
 const patchViews=list=>{if(!me)return;const m=list?new Map(list.map(x=>[x.id,x])):null;
- document.querySelectorAll('.post[data-id]').forEach(el=>{const p=(m&&m.get(el.dataset.id))||getP(el.dataset.id),n=el.querySelector('.vw');if(!p||!n)return;
-  const t='◉ '+(p.views||0)+' views';if(n.textContent!==t)n.textContent=t})};
+ document.querySelectorAll('.post[data-id]').forEach(el=>{const p=(m&&m.get(el.dataset.id))||getP(el.dataset.id);if(!p)return;
+  const set=(q,t)=>{const n=el.querySelector(q);if(n&&n.textContent!==t)n.textContent=t};
+  set('.vw','◉ '+(p.views||0)+' views');
+  set('.a.like','♥ '+(p.likes||[]).length);set('.a.rs','⟲ '+(p.reshares||[]).length);set('.a.cm2','Reply '+(p.comments||[]).length);
+  const lk=el.querySelector('.a.like'),rs=el.querySelector('.a.rs');
+  if(lk)lk.classList.toggle('on',(p.likes||[]).includes(me.id));if(rs)rs.classList.toggle('on',(p.reshares||[]).includes(me.id))})};
 /* every snapshot from Firestore (a view, like, comment from anyone) refreshes the counts straight away */
 
-/* ---- Colony timeline: 30 posts per page, newest and most engaged first (ranked from the live counts) ----
+/* ---- Colony timeline: 20 posts per page, newest and most engaged first (ranked from the live counts) ----
    score = (engagement + 1) x freshness / age decay
    engagement = likes x1 + reposts x3 + replies x2 + views x0.1
    freshness  = 1 + 6/(1 + 4h)  (brand-new posts get up to 7x, fading over the first hours; h = age in hours)
    decay      = (h/12 + 1)^0.8
    The order is frozen while you read, so cards never jump under your thumb. On refresh, or at the top of the page, it re-ranks;
    otherwise a "New activity" button appears. */
-const PAGE=30,CAP=100000;let POOL=60,pageN=0,ORDER=null,ORDERF='',needRank=true,growing=false,lastF=null;
+const PAGE=20,CAP=100000;let ALL=[],POOL=60,pageN=0,ORDER=null,ORDERF='',needRank=true,growing=false,lastF=null;
 const T0=Date.now(),PIN=new Set();
 const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number')x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())};
 const sameIds=(a,b)=>a.length==b.length&&a.every((x,i)=>x.id==b[i].id);
@@ -211,7 +215,7 @@ const inFlt=p=>!p.via&&(flt=='all'||(flt=='fol'&&(fl().includes(p.uid)||fl().inc
 function stories(){
  const fo=fl(),g=new Map();
  /* originals of reposts that are older than the loaded posts are included, so old posts never drop out of the colony */
- const src=posts.concat(Object.values(extra).filter(x=>x&&!posts.some(p=>p.id==x.id)&&posts.some(p=>p.of==x.id)));
+ const base=ALL.length?ALL:posts,src=base.concat(Object.values(extra).filter(x=>x&&!base.some(p=>p.id==x.id)&&base.some(p=>p.of==x.id)));
  src.forEach(p=>{if(!inFlt(p))return;const k=p.of||p.id;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)});
  const rows=[];
  g.forEach((arr,k)=>{
@@ -261,10 +265,4 @@ document.addEventListener('click',e=>{
  if(a=='flt'||a=='post'||(a=='view'&&v=='colony')){needRank=true;pageN=0;hidePill()}},true);
 /* leaving Colony and coming back, or opening the app, ranks fresh */
 const _w=cb=>fs.collection('posts').orderBy('ts','desc').limit(POOL).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
-API.watch=cb=>_w(p=>{
- try{p.forEach(fixTs);patchViews(p)}catch(e){console.warn(e)}   /* counts update first, straight from the snapshot, whatever happens below */
- try{
-  if(!posts.length||!sameIds(posts,p)){const top=atTop();if(top||growing||!posts.length){needRank=true;growing=false}}
-  cb(p);
- }finally{
-  try{patchViews(p);loadOrig(p);if(posts.length&&ORDER)reorder()}catch(e){console.warn(e)}}});
+API.watch=cb=>_
