@@ -184,3 +184,38 @@ document.addEventListener('click',e=>{
 
 if(me)draw();
   
+
+/* ---- Live view counts: every post card always shows the current view count from Firestore, and views are counted reliably ---- */
+(()=>{
+/* update every visible card's count in place, even while someone is typing (the full redraw is skipped then) */
+const patchViews=()=>{if(!me)return;
+ document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id),n=el.querySelector('.vw');if(!p||!n)return;
+  const t='◉ '+(p.views||0)+' views';if(n.textContent!==t)n.textContent=t})};
+/* every snapshot from Firestore (a view, like, comment from anyone) refreshes the counts straight away */
+const _w=API.watch;API.watch=cb=>_w(p=>{cb(p);patchViews()});
+/* a post opened from outside the latest posts (profile, alert) gets its own live listener so its count stays live too */
+let xu=null,xid=null;
+const live1=()=>{const id=typeof openId!='undefined'?openId:null;
+ if(!id||posts.some(p=>p.id==id)){if(xu){xu();xu=null;xid=null}return}
+ if(xid==id)return;if(xu)xu();xid=id;
+ xu=fs.doc('posts/'+id).onSnapshot(d=>{if(!d.exists)return;extra[d.id]={id:d.id,...d.data()};patchViews()},()=>{})};
+const _mod=mod;mod=function(){const r=_mod.apply(this,arguments);try{live1();patchViews()}catch(e){}return r};
+const _draw=draw;draw=function(){const r=_draw.apply(this,arguments);try{patchViews()}catch(e){}return r};
+
+/* count a view once per post each time the app is opened (not once per phone forever) */
+seen.clear();try{localStorage.removeItem('gc_sv')}catch(e){}
+/* tall posts (several photos) never reach 60% visible, so they were never counted: count them once most of the screen shows them */
+const io2=new IntersectionObserver(es=>es.forEach(e=>{
+ if(!e.isIntersecting||!me)return;
+ if(e.intersectionRect.height<Math.min(e.boundingClientRect.height*.6,innerHeight*.5))return;
+ const id=e.target.dataset.id,p=getP(id);io2.unobserve(e.target);
+ if(!p||p.uid==me.id||seen.has(id))return;
+ seen.add(id);S('gc_sv',[...seen].slice(-500));
+ API.view(id).catch(x=>console.warn('View count was not saved:',x&&x.code||x))}),
+ {threshold:[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1]});
+const watch2=()=>document.querySelectorAll('.post[data-id]').forEach(e=>io2.observe(e));
+['app','mod'].forEach(i=>{const n=document.getElementById(i);if(n)new MutationObserver(watch2).observe(n,{childList:true,subtree:true})});
+watch2();
+if(me){start();patchViews()}
+})();
+  
