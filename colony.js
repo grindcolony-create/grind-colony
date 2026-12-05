@@ -2,7 +2,7 @@
 (()=>{
 /* update every visible card's count in place, even while someone is typing (the full redraw is skipped then) */
 const patchViews=list=>{if(!me)return;const m=list?new Map(list.map(x=>[x.id,x])):null;
- document.querySelectorAll('.post[data-id]').forEach(el=>{const p=(m&&m.get(el.dataset.id))||getP(el.dataset.id);if(!p)return;
+ document.querySelectorAll('.post[data-id]').forEach(el=>{let p=(m&&m.get(el.dataset.id))||getP(el.dataset.id);if(!p)return;if(p.of){const o=(m&&m.get(p.of))||getP(p.of);if(o)p=o}
   const set=(q,t)=>{const n=el.querySelector(q);if(n&&n.textContent!==t)n.textContent=t};
   set('.vw','◉ '+(p.views||0)+' views');
   set('.a.like','♥ '+(p.likes||[]).length);set('.a.rs','⟲ '+(p.reshares||[]).length);set('.a.cm2','Reply '+(p.comments||[]).length);
