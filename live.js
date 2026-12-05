@@ -192,30 +192,82 @@ const patchViews=()=>{if(!me)return;
  document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id),n=el.querySelector('.vw');if(!p||!n)return;
   const t='◉ '+(p.views||0)+' views';if(n.textContent!==t)n.textContent=t})};
 /* every snapshot from Firestore (a view, like, comment from anyone) refreshes the counts straight away */
-const _w=API.watch;API.watch=cb=>_w(p=>{cb(p);patchViews()});
+
+/* ---- Colony timeline: 30 posts per page, newest and most engaged first (ranked from the live counts) ----
+   score = (engagement + 1) x freshness / age decay
+   engagement = likes x1 + reposts x3 + replies x2 + views x0.1
+   freshness  = 1 + 6/(1 + 4h)  (brand-new posts get up to 7x, fading over the first hours; h = age in hours)
+   decay      = (h/12 + 1)^0.8
+   The order is frozen while you read, so cards never jump under your thumb. On refresh, or at the top of the page, it re-ranks;
+   otherwise a "New activity" button appears. */
+const PAGE=30,CAP=300;let POOL=60,pageN=0,ORDER=null,ORDERF='',needRank=true,growing=false,lastF=null;
+const T0=Date.now(),PIN=new Set();
+const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number')x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())};
+const sameIds=(a,b)=>a.length==b.length&&a.every((x,i)=>x.id==b[i].id);
+const eng=p=>(p.likes||[]).length+3*(p.reshares||[]).length+2*((p.comments||[]).length+(p.cc||0))+(p.views||0)*.1;
+const rootOf=p=>(p.of&&getP(p.of))||p;
+const scoreOf=p=>{const o=rootOf(p),h=Math.max(0,(Date.now()-(o.ots||o.ts||0))/36e5);return(eng(o)+1)*(1+6/(1+4*h))/Math.pow(h/12+1,.8)};
+const inFlt=p=>!p.via&&(flt=='all'||(flt=='fol'&&(fl().includes(p.uid)||fl().includes(p.by)))||(flt=='path'&&p.role==me.role)||(flt=='mine'&&(p.by||p.uid)==me.id));
+function stories(){
+ const fo=fl(),g=new Map();
+ posts.forEach(p=>{if(!inFlt(p))return;const k=p.of||p.id;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)});
+ const rows=[];
+ g.forEach((arr,k)=>{
+  let rep=null;
+  if(flt=='mine')rep=arr.find(p=>(p.by||p.uid)==me.id);
+  rep=rep||arr.find(p=>PIN.has(p.id));
+  if(!rep){const f=arr.filter(p=>p.by&&fo.includes(p.by)).sort((a,b)=>b.ts-a.ts);
+   rep=f[0]||arr.find(p=>!p.of)||arr.slice().sort((a,b)=>b.ts-a.ts)[0]}
+  const mine=rep.uid==me.id&&!rep.of&&rep.ts>=T0-6e4;   /* your own new post goes first */
+  rows.push({k:k,rep:rep,s:mine?1e12+rep.ts:scoreOf(rep)})});
+ rows.sort((a,b)=>b.s-a.s||b.rep.ts-a.rep.ts);return rows}
+window.feedPage=function(){
+ if(!me)return null;
+ const r=stories(),cur=new Map(r.map(x=>[x.k,x.rep]));
+ if(needRank||!ORDER||ORDERF!=flt){ORDER=r.map(x=>x.k);ORDERF=flt;needRank=false}
+ const list=ORDER.map(k=>cur.get(k)).filter(Boolean),pages=Math.max(1,Math.ceil(list.length/PAGE));
+ if(pageN>pages-1)pageN=pages-1;if(pageN<0)pageN=0;
+ lastF={list:list.slice(pageN*PAGE,(pageN+1)*PAGE),page:pageN,pages:pages,total:list.length,more:posts.length>=POOL&&POOL<CAP};
+ return lastF};
+window.feedPager=function(F){
+ if(!F||(F.pages<2&&!F.more))return'';
+ const last=F.page>=F.pages-1,nb=(last&&!F.more)?'disabled':'';
+ return'<nav class="pager" aria-label="Timeline pages" style="display:flex;gap:10px;align-items:center;justify-content:space-between;margin:16px 0">'
+  +'<button class="pick" data-a="pg" data-v="prev" '+(F.page==0?'disabled':'')+'>← Newer</button>'
+  +'<span class="note" style="margin:0">Page '+(F.page+1)+' of '+F.pages+(F.more&&last?'+':'')+'</span>'
+  +'<button class="pick" data-a="pg" data-v="next" '+nb+'>Older →</button></nav>'};
+const atTop=()=>(window.scrollY||0)<120&&pageN==0&&!openId;
+function hidePill(){const b=document.getElementById('gcnew');if(b)b.hidden=true}
+function pill(){let b=document.getElementById('gcnew');
+ if(!b){b=document.createElement('button');b.id='gcnew';b.textContent='New activity. Tap to refresh the order';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:60;background:#FFC72C;color:#0B2A5B;border:0;border-radius:99px;padding:12px 18px;font:700 14px system-ui,sans-serif;box-shadow:0 3px 0 #0B2A5B;min-height:44px';
+  b.onclick=()=>{needRank=true;pageN=0;hidePill();draw();scrollTo(0,0)};document.body.appendChild(b)}
+ b.hidden=false}
+function reorder(){
+ if(!me||view!='colony'||!ORDER){hidePill();return}
+ const keys=stories().map(x=>x.k);
+ if(keys.length==ORDER.length&&keys.every((k,i)=>k==ORDER[i])){hidePill();return}
+ if(atTop()&&idle()){needRank=true;hidePill();draw()}else pill()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a=='like'||a=='rs')PIN.add(v);
+ if(a=='pg'){e.stopImmediatePropagation();e.preventDefault();
+  if(v=='prev')pageN=Math.max(0,pageN-1);
+  else if(lastF&&pageN<lastF.pages-1)pageN++;
+  else if(lastF&&lastF.more){pageN++;growing=true;POOL=Math.min(CAP,POOL+60);start()}   /* load 60 older posts, then show the next page */
+  draw();scrollTo(0,0);return}
+ if(a=='flt'||a=='post'||(a=='view'&&v=='colony')){needRank=true;pageN=0;hidePill()}},true);
+/* leaving Colony and coming back, or opening the app, ranks fresh */
+const _w=cb=>fs.collection('posts').orderBy('ts','desc').limit(POOL).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
+API.watch=cb=>_w(p=>{
+ p.forEach(fixTs);
+ if(!posts.length||!sameIds(posts,p)){const top=atTop();if(top||growing||!posts.length){needRank=true;growing=false}}
+ cb(p);patchViews();
+ if(posts.length&&ORDER)reorder()});
 /* a post opened from outside the latest posts (profile, alert) gets its own live listener so its count stays live too */
 let xu=null,xid=null;
 const live1=()=>{const id=typeof openId!='undefined'?openId:null;
  if(!id||posts.some(p=>p.id==id)){if(xu){xu();xu=null;xid=null}return}
  if(xid==id)return;if(xu)xu();xid=id;
  xu=fs.doc('posts/'+id).onSnapshot(d=>{if(!d.exists)return;extra[d.id]={id:d.id,...d.data()};patchViews()},()=>{})};
-const _mod=mod;mod=function(){const r=_mod.apply(this,arguments);try{live1();patchViews()}catch(e){}return r};
-const _draw=draw;draw=function(){const r=_draw.apply(this,arguments);try{patchViews()}catch(e){}return r};
-
-/* count a view once per post each time the app is opened (not once per phone forever) */
-seen.clear();try{localStorage.removeItem('gc_sv')}catch(e){}
-/* tall posts (several photos) never reach 60% visible, so they were never counted: count them once most of the screen shows them */
-const io2=new IntersectionObserver(es=>es.forEach(e=>{
- if(!e.isIntersecting||!me)return;
- if(e.intersectionRect.height<Math.min(e.boundingClientRect.height*.6,innerHeight*.5))return;
- const id=e.target.dataset.id,p=getP(id);io2.unobserve(e.target);
- if(!p||p.uid==me.id||seen.has(id))return;
- seen.add(id);S('gc_sv',[...seen].slice(-500));
- API.view(id).catch(x=>console.warn('View count was not saved:',x&&x.code||x))}),
- {threshold:[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1]});
-const watch2=()=>document.querySelectorAll('.post[data-id]').forEach(e=>io2.observe(e));
-['app','mod'].forEach(i=>{const n=document.getElementById(i);if(n)new MutationObserver(watch2).observe(n,{childList:true,subtree:true})});
-watch2();
-if(me){start();patchViews()}
-})();
-  
+const _mod=mod;mod=function(){const r=_mod.apply(this,arguments);
