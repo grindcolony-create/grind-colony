@@ -97,9 +97,31 @@ const asked=new Set();
 function loadOrig(list){list.forEach(x=>{const o=x.of;if(!o||asked.has(o)||extra[o]||list.some(y=>y.id==o))return;asked.add(o);
  fs.doc('posts/'+o).get().then(d=>{if(d.exists){extra[o]={id:d.id,...d.data()};fixTs(extra[o]);reorder()}}).catch(()=>{})})}
 
-/* a view that failed to save is tried again later (up to 3 times) instead of being lost */
-{const v0=API.view,fails={};
- API.view=id=>v0(id).catch(err=>{fails[id]=(fails[id]||0)+1;if(fails[id]<3){seen.delete(id);S('gc_sv',[...seen].slice(-500))}console.warn('view not counted',id,err&&err.code);throw err})}
+/* ---- the ONE place a view is recorded: once per signed-in user per post, atomically, and retried until it lands ----
+   posts/{id}/viewers/{uid} marks "this user has viewed this post" and posts/{id}.views is incremented in the SAME batch,
+   so a view can never be counted twice (the second batch is refused because the viewer doc exists) and can never be lost
+   half-way. The viewed list is kept per user (not per device) and a view only counts as done once the server confirmed it. */
+{const DONE='gc_vd_',PEND='gc_vp_',ld=k=>{try{return new Set(JSON.parse(localStorage.getItem(k)||'[]'))}catch(e){return new Set}},
+  sv=(k,s)=>{try{localStorage.setItem(k,JSON.stringify([...s].slice(-500)))}catch(e){}};
+ let uid=null,done=new Set,pend=new Set,timer=0;const busy=new Set,dead=new Set,tries={};
+ const who=()=>{if(!me){uid=null;return null}if(uid!==me.id){uid=me.id;done=ld(DONE+uid);pend=ld(PEND+uid)}return uid};
+ const fin=(id,u,ok)=>{busy.delete(id);delete tries[id];if(u!==uid)return;pend.delete(id);sv(PEND+u,pend);if(ok){done.add(id);sv(DONE+u,done)}};
+ const later=()=>{if(timer||!pend.size)return;timer=setTimeout(()=>{timer=0;flush()},Math.min(3e5,5e3*2**Math.min(6,Math.max(0,...Object.values(tries)))))};
+ const send=id=>{const u=who();if(!u||busy.has(id)||dead.has(id)||done.has(id))return;busy.add(id);
+  const pr=fs.doc('posts/'+id),vr=pr.collection('viewers').doc(u),b=fs.batch();
+  b.set(vr,{ts:FV.serverTimestamp()});b.update(pr,{views:FV.increment(1)});
+  return b.commit().then(()=>fin(id,u,true)).catch(async err=>{
+   const c=err&&err.code;tries[id]=(tries[id]||0)+1;
+   if(c=='not-found'){fin(id,u,false);return}                                   /* post was deleted: nothing to count */
+   if(c=='permission-denied'||c=='already-exists'||c=='failed-precondition'){
+    /* refused: either this user's view is already stored (counted before), or the rules are not accepting views */
+    let had=false;try{had=(await vr.get()).exists}catch(e){}
+    if(had){fin(id,u,true);return}
+    if(tries[id]>=3){busy.delete(id);dead.add(id);console.warn('view not counted: Firestore rules refused it',id);return}}
+   busy.delete(id);console.warn('view not counted yet, will retry',id,c);later()})};
+ function flush(){if(!who())return;[...pend].forEach(send);later()}
+ API.view=id=>{if(!who()||!id||done.has(id))return Promise.resolve();pend.add(id);sv(PEND+uid,pend);return Promise.resolve(send(id)).catch(()=>{})};
+ addEventListener('online',flush);setInterval(()=>{if(!document.hidden)flush()},30000);setTimeout(flush,3000)}
 /* if sign-in finished before this file loaded, the app is still on the old 30-post listener: switch it to the live one now */
 if(me&&typeof start=='function')start();
 })();
