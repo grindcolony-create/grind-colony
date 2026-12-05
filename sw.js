@@ -1,5 +1,5 @@
-const V='gc-v17';
-const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','buzz.js','searchbar.js','live.js','report.js'engage.js];
+const V='gc-v18';
+const CORE=['./','index.html','offline.html','style.css','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png','pwa.js','back.js','profiles.js','app1.js','app2.js','app3.js','fixes.js','buzz.js','searchbar.js','live.js','report.js'engage.js'profile3.js];
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));
