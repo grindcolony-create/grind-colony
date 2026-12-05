@@ -1,12 +1,17 @@
 /* Grind Colony: counts post views reliably, and Edit / Delete on your own posts (only once a post is 2 hours old) */
 (()=>{
-/* counts a view when 60% of a post, or half the screen (tall posts), is visible. Never counts your own post. */
+/* counts a view when 60% of a post, or half the screen (tall posts), has been visible for 1 second while the tab is showing.
+   Never counts your own post. Scrolling past, switching feeds or a hidden tab create no views; API.view (colony.js) dedupes per user. */
+const DWELL=1000,tm=new Map();
 const vo=new IntersectionObserver(es=>es.forEach(e=>{
- if(!e.isIntersecting||!me)return;
- if(e.intersectionRatio<.6&&e.intersectionRect.height<innerHeight*.5)return;
- const id=e.target.dataset.id,p=getP(id);vo.unobserve(e.target);
- if(!p||p.uid==me.id||seen.has(id))return;
- seen.add(id);S('gc_sv',[...seen].slice(-500));API.view(id).catch(()=>{})}),{threshold:[.25,.6]});
+ const el=e.target,ok=e.isIntersecting&&(e.intersectionRatio>=.6||e.intersectionRect.height>=innerHeight*.5);
+ if(!ok){clearTimeout(tm.get(el));tm.delete(el);return}
+ if(tm.has(el))return;
+ tm.set(el,setTimeout(()=>{tm.delete(el);
+  if(document.hidden||!me||!el.isConnected)return;
+  const id=el.dataset.id,p=getP(id);if(!p||p.uid==me.id)return;
+  vo.unobserve(el);API.view(id)},DWELL))}),{threshold:[0,.25,.6]});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)document.querySelectorAll('.post[data-id]').forEach(el=>{vo.unobserve(el);vo.observe(el)})});
 
 /* ---- Edit / delete your own post, only once it is 2 hours old ----
    RULE 'after'  = allowed only after the post is 2 hours old
