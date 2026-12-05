@@ -188,8 +188,8 @@ if(me)draw();
 /* ---- Live view counts: every post card always shows the current view count from Firestore, and views are counted reliably ---- */
 (()=>{
 /* update every visible card's count in place, even while someone is typing (the full redraw is skipped then) */
-const patchViews=()=>{if(!me)return;
- document.querySelectorAll('.post[data-id]').forEach(el=>{const p=getP(el.dataset.id),n=el.querySelector('.vw');if(!p||!n)return;
+const patchViews=list=>{if(!me)return;const m=list?new Map(list.map(x=>[x.id,x])):null;
+ document.querySelectorAll('.post[data-id]').forEach(el=>{const p=(m&&m.get(el.dataset.id))||getP(el.dataset.id),n=el.querySelector('.vw');if(!p||!n)return;
   const t='◉ '+(p.views||0)+' views';if(n.textContent!==t)n.textContent=t})};
 /* every snapshot from Firestore (a view, like, comment from anyone) refreshes the counts straight away */
 
@@ -262,12 +262,9 @@ document.addEventListener('click',e=>{
 /* leaving Colony and coming back, or opening the app, ranks fresh */
 const _w=cb=>fs.collection('posts').orderBy('ts','desc').limit(POOL).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),()=>{});
 API.watch=cb=>_w(p=>{
- p.forEach(fixTs);
- if(!posts.length||!sameIds(posts,p)){const top=atTop();if(top||growing||!posts.length){needRank=true;growing=false}}
- cb(p);patchViews();
- loadOrig(p);
- if(posts.length&&ORDER)reorder()});
-/* fetch (and keep live) the original of any repost whose original is older than the loaded posts */
-const asked=new Set();
-function loadOrig(p){p.forEach(x=>{const id=x.of;if(!id||asked.has(id)||p.some(y=>y.id==id))return;asked.add(id);
- fs.doc('pos
+ try{p.forEach(fixTs);patchViews(p)}catch(e){console.warn(e)}   /* counts update first, straight from the snapshot, whatever happens below */
+ try{
+  if(!posts.length||!sameIds(posts,p)){const top=atTop();if(top||growing||!posts.length){needRank=true;growing=false}}
+  cb(p);
+ }finally{
+  try{patchViews(p);loadOrig(p);if(posts.length&&ORDER)reorder()}catch(e){console.warn(e)}}});
