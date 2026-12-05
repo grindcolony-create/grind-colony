@@ -200,7 +200,7 @@ const patchViews=()=>{if(!me)return;
    decay      = (h/12 + 1)^0.8
    The order is frozen while you read, so cards never jump under your thumb. On refresh, or at the top of the page, it re-ranks;
    otherwise a "New activity" button appears. */
-const PAGE=30,CAP=300;let POOL=60,pageN=0,ORDER=null,ORDERF='',needRank=true,growing=false,lastF=null;
+const PAGE=30,CAP=100000;let POOL=60,pageN=0,ORDER=null,ORDERF='',needRank=true,growing=false,lastF=null;
 const T0=Date.now(),PIN=new Set();
 const fixTs=x=>{if(x&&x.ts&&typeof x.ts!='number')x.ts=x.ts.toMillis?x.ts.toMillis():(+x.ts||Date.now())};
 const sameIds=(a,b)=>a.length==b.length&&a.every((x,i)=>x.id==b[i].id);
@@ -210,7 +210,9 @@ const scoreOf=p=>{const o=rootOf(p),h=Math.max(0,(Date.now()-(o.ots||o.ts||0))/3
 const inFlt=p=>!p.via&&(flt=='all'||(flt=='fol'&&(fl().includes(p.uid)||fl().includes(p.by)))||(flt=='path'&&p.role==me.role)||(flt=='mine'&&(p.by||p.uid)==me.id));
 function stories(){
  const fo=fl(),g=new Map();
- posts.forEach(p=>{if(!inFlt(p))return;const k=p.of||p.id;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)});
+ /* originals of reposts that are older than the loaded posts are included, so old posts never drop out of the colony */
+ const src=posts.concat(Object.values(extra).filter(x=>x&&!posts.some(p=>p.id==x.id)&&posts.some(p=>p.of==x.id)));
+ src.forEach(p=>{if(!inFlt(p))return;const k=p.of||p.id;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)});
  const rows=[];
  g.forEach((arr,k)=>{
   let rep=null;
@@ -263,11 +265,9 @@ API.watch=cb=>_w(p=>{
  p.forEach(fixTs);
  if(!posts.length||!sameIds(posts,p)){const top=atTop();if(top||growing||!posts.length){needRank=true;growing=false}}
  cb(p);patchViews();
+ loadOrig(p);
  if(posts.length&&ORDER)reorder()});
-/* a post opened from outside the latest posts (profile, alert) gets its own live listener so its count stays live too */
-let xu=null,xid=null;
-const live1=()=>{const id=typeof openId!='undefined'?openId:null;
- if(!id||posts.some(p=>p.id==id)){if(xu){xu();xu=null;xid=null}return}
- if(xid==id)return;if(xu)xu();xid=id;
- xu=fs.doc('posts/'+id).onSnapshot(d=>{if(!d.exists)return;extra[d.id]={id:d.id,...d.data()};patchViews()},()=>{})};
-const _mod=mod;mod=function(){const r=_mod.apply(this,arguments);
+/* fetch (and keep live) the original of any repost whose original is older than the loaded posts */
+const asked=new Set();
+function loadOrig(p){p.forEach(x=>{const id=x.of;if(!id||asked.has(id)||p.some(y=>y.id==id))return;asked.add(id);
+ fs.doc('pos
