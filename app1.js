@@ -31,7 +31,11 @@ if(!c.user.emailVerified){try{await c.user.sendEmailVerification(ACS())}catch(e)
 return fixMe((await fs.doc('users/'+c.user.uid).get()).data())},
 restore(){return new Promise(r=>fa.onAuthStateChanged(async u=>r(u&&u.emailVerified?fixMe((await fs.doc('users/'+u.uid).get()).data()):null)))},
 saveMe:m=>fs.doc('users/'+m.id).set(m),out:()=>fa.signOut(),
-reset:async e=>{try{await fa.sendPasswordResetEmail(e,ACS())}catch(x){}},
+reset:async e=>{try{await fa.sendPasswordResetEmail(e,ACS());return}catch(x){const c=(x&&x.code)||'';
+ if(c=='auth/unauthorized-continue-uri'||c=='auth/invalid-continue-uri'||c=='auth/missing-continue-uri'){await fa.sendPasswordResetEmail(e);return}
+ if(c=='auth/user-not-found')return;
+ if(c=='auth/invalid-email')throw Error('Enter a valid email.');
+ throw x}},
 watchN:(id,cb)=>fs.collection('notes').where('to','==',id).limit(80).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
 note:n=>fs.collection('notes').add(n),readAll(ids){const b=fs.batch();ids.forEach(i=>b.update(fs.doc('notes/'+i),{read:true}));return b.commit()},
 watch:cb=>fs.collection('posts').orderBy('ts','desc').limit(30).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
