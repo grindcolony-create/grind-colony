@@ -6,9 +6,9 @@ const safeImg=s=>/^(data:image\/|https:\/\/)/.test(s||'')?s:'';
 const avh=(n,ph,cls='')=>{const s=safeImg(ph);
  return s?`<img class="av ${cls}" src="${esc(s)}" alt="">`:`<b class="av ${cls}">${esc(String(n||'?')[0].toUpperCase())}</b>`};
 const st=document.createElement('style');
-st.textContent='#gcpx{margin:10px 0 2px}.gcbio{margin:0 0 6px;font-size:15px;line-height:1.35;word-break:break-word}'+
- '.gcfc{display:flex;gap:18px;flex-wrap:wrap}.gcfc button{font:inherit;font-size:14px;color:var(--mu);background:none;border:0;padding:6px 0;min-height:36px;cursor:pointer}'+
- '.gcfc b{color:var(--tx);font-weight:800}.gcfm .tb{display:flex;border-bottom:1px solid var(--ln)}'+
+st.textContent='#gcpx{margin:12px 0 2px}.gcbio{margin:0 0 10px;font-size:16px;line-height:1.4;word-break:break-word}'+
+ '.gcfc{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:6px}.gcfc button{font:inherit;font-size:15px;color:var(--mu);background:none;border:0;padding:6px 0;min-height:40px;cursor:pointer}'+
+ '.gcfc b{color:var(--tx);font-weight:800;margin-right:4px}.gcfm .tb{display:flex;border-bottom:1px solid var(--ln)}'+
  '.gcfm .tb button{flex:1;padding:14px 8px;font:inherit;font-weight:700;color:var(--mu);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer}'+
  '.gcfm .tb button.on{color:var(--tx);border-bottom-color:var(--ac)}'+
  '.gcfm .rw{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--ln);padding:12px 16px;font:inherit;color:var(--tx);cursor:pointer}'+
@@ -17,6 +17,7 @@ document.head.appendChild(st);
 
 /* public profile document (name, role, photo; bio is added by the person) */
 const PC={},INFO={},CNT={};
+const K=n=>typeof n!='number'?n:n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':n;
 let synced='';
 function syncProfile(m){
  m=m||me;if(!m)return;
@@ -62,6 +63,9 @@ function watch(uid){
  W.u.push(fs.collection('follows').where('to','==',uid).limit(500).onSnapshot(s=>{c.fr=s.size;c.frd=cut(s.docs.map(d=>d.data()));fill()},e=>console.warn('followers',e&&e.code)));
  W.u.push(fs.collection('follows').where('from','==',uid).limit(500).onSnapshot(s=>{c.fg=s.size;c.fgd=cut(s.docs.map(d=>d.data()));fill()},e=>console.warn('following',e&&e.code)));
  W.u.push(fs.doc('profiles/'+uid).onSnapshot(s=>{PC[uid]=s.exists?s.data():{};fill()},e=>console.warn('profile',e&&e.code)))}
+function followingList(uid){
+ if(me&&uid==me.id)return fl().filter(x=>x&&x!==me.id).slice().reverse().map(x=>({id:x,name:nameOf(x)}));
+ return((CNT[uid]||{}).fgd||[]).filter(d=>d.to).map(d=>({id:d.to,name:d.toName}))}
 function curUid(){
  if(!me)return null;
  if(view=='me')return me.id;
@@ -69,9 +73,10 @@ function curUid(){
  return null}
 function paintBox(box,uid){
  const pr=PC[uid]||{},c=CNT[uid]||{},own=uid==me.id,bio=String(pr.bio||'').slice(0,BIO);
- const fg=c.fg!=null?c.fg:(own?fl().length:'–'),fr=c.fr!=null?c.fr:'–';
- const h=(bio?`<p class="gcbio">${esc(bio)}</p>`:'')+(own?`<button type="button" class="lnk" data-a="gcbio" style="margin-bottom:4px">${bio?'Edit bio':'Add bio'}</button>`:'')+
-  `<div class="gcfc"><button type="button" data-a="gcfl" data-v="following"><b>${fg}</b> Following</button><button type="button" data-a="gcfl" data-v="followers"><b>${fr}</b> Followers</button></div>`;
+ const fgN=(own||c.fg!=null)?followingList(uid).length:'–',fr=c.fr!=null?c.fr:'–';
+ const h=(bio?`<p class="gcbio">${esc(bio)}</p>`:'')+
+  `<div class="gcfc"><button type="button" data-a="gcfl" data-v="following"><b>${K(fgN)}</b>Following</button><button type="button" data-a="gcfl" data-v="followers"><b>${K(fr)}</b>Followers</button></div>`+
+  (own?`<button type="button" class="pick" data-a="gcbio" style="margin-top:2px">${bio?'Edit bio':'Add bio'}</button>`:'');
  if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
 function inject(){
  const pro=document.querySelector('.pro');
@@ -94,19 +99,21 @@ let LS=null;
 function closeList(){const o=document.getElementById('gcfm');if(o)o.remove();LS=null}
 async function loadInfo(ids){
  const need=ids.filter(x=>!(x in INFO));need.forEach(x=>INFO[x]=null);
+ if(!need.length)return;
  for(let i=0;i<need.length;i+=10){const ch=need.slice(i,i+10);
   try{const s=await fs.collection('profiles').where(firebase.firestore.FieldPath.documentId(),'in',ch).get();
    s.forEach(d=>{INFO[d.id]=d.data()});ch.forEach(x=>{if(INFO[x]===null)INFO[x]={}})}
-  catch(e){ch.forEach(x=>{if(INFO[x]===null)delete INFO[x]})}}
+  catch(e){ch.forEach(x=>{if(INFO[x]===null)INFO[x]={}})}}
  refreshList()}
 function rows(){
- const c=CNT[LS.uid]||{},fol=LS.tab=='followers',src=(fol?c.frd:c.fgd)||[];
- return src.map(d=>({id:fol?d.from:d.to,name:fol?d.fromName:d.toName})).filter(r=>r.id)}
+ const c=CNT[LS.uid]||{};
+ if(LS.tab=='following')return followingList(LS.uid);
+ return(c.frd||[]).map(d=>({id:d.from,name:d.fromName})).filter(r=>r.id)}
 function refreshList(){
  const o=document.getElementById('gcfm');if(!o||!LS)return;
  const c=CNT[LS.uid]||{},r=rows();
  o.querySelectorAll('.tb button').forEach(b=>b.classList.toggle('on',b.dataset.v==LS.tab));
- o.querySelector('#gcfn').textContent=(c.fg!=null?c.fg:'–')+' following · '+(c.fr!=null?c.fr:'–')+' followers';
+ o.querySelector('#gcfn').textContent=((LS.uid==me.id||c.fg!=null)?K(followingList(LS.uid).length):'–')+' following · '+(c.fr!=null?K(c.fr):'–')+' followers';
  const box=o.querySelector('#gcfb');
  const h=r.length?r.map(x=>{const i=INFO[x.id]||{},n=i.username||x.name||'Member';
   return`<button type="button" class="rw" data-a="gcprof" data-v="${esc(x.id)}" data-n="${esc(n)}">${avh(n,i.photo)}<span><b>${esc(n)}</b>${vb(n)}${i.role?`<small>${esc(i.role)}</small>`:''}</span></button>`}).join('')
@@ -142,11 +149,11 @@ function editBio(){
  const cur=String((PC[me.id]||{}).bio||'');
  const o=bioEl=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Edit your bio');
  o.style.cssText='position:fixed;inset:0;z-index:97;background:rgba(5,15,35,.8);display:grid;place-items:center;padding:16px';
- o.innerHTML=`<div class="card" style="width:min(94vw,420px)"><h2>Your bio</h2><input id="gcbi" type="text" maxlength="${BIO}" autocomplete="off" placeholder="Tell people what you are building" style="width:100%;margin:10px 0 4px"><div class="note" id="gcbc" style="text-align:right"></div><p class="err" id="gcbe" role="alert"></p><div class="chips"><button type="button" class="btn sm" data-g="s">Save</button><button type="button" class="pick" data-g="c">Cancel</button></div></div>`;
+ o.innerHTML=`<div class="card" style="width:min(94vw,460px)"><h2>Your bio</h2><textarea id="gcbi" maxlength="${BIO}" rows="3" autocomplete="off" placeholder="Write a short bio" style="width:100%;min-height:130px;margin:12px 0 4px;padding:14px;font-size:18px;line-height:1.4;resize:none;box-sizing:border-box"></textarea><div class="note" id="gcbc" style="text-align:right"></div><p class="err" id="gcbe" role="alert"></p><div class="chips"><button type="button" class="btn sm" data-g="s">Save</button><button type="button" class="pick" data-g="c">Cancel</button></div></div>`;
  const inp=o.querySelector('#gcbi'),cnt=o.querySelector('#gcbc'),er=o.querySelector('#gcbe');
  const clean=v=>String(v).replace(/\s+/g,' ').slice(0,BIO);
  const upd=()=>{const v=clean(inp.value);if(inp.value!==v)inp.value=v;cnt.textContent=inp.value.length+'/'+BIO;cnt.style.color=inp.value.length>=BIO?'var(--lk)':''};
- inp.value=cur;upd();inp.addEventListener('input',upd);
+ inp.value=cur;upd();inp.addEventListener('input',upd);inp.addEventListener('keydown',e=>{if(e.key=='Enter')e.preventDefault()});
  o.addEventListener('click',async e=>{
   if(e.target===o){closeBio();return}
   const b=e.target.closest&&e.target.closest('[data-g]');if(!b)return;
