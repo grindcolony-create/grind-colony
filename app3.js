@@ -1,8 +1,8 @@
 const NAV=[['colony','Colony'],['hive','My hive'],['alerts','Alerts'],['money','Money'],['me','Profile']];
 function draw(){if(!me){app.innerHTML=authView();return}const B={hive:hiveView,colony:colonyView,alerts:alertsView,money:moneyView,me:meView};
 app.innerHTML=`<div class="shell"><nav class="side"><img class="lg2" src="logo.jpg" alt="Grind Colony">${NAV.map(([k,t])=>`<button class="nv ${view==k?'on':''}" data-a="view" data-v="${k}">${t}${k=='alerts'?'<i class="bg" hidden></i>':''}</button>`).join('')}<button class="btn" data-a="share">Share progress</button></nav><section class="mid">${B[view]()}</section><aside class="rail"><div class="card"><h2>Trending</h2>${tags().slice(0,5).map(([h,n])=>`<button class="tg" data-a="tag" data-v="${h.slice(1)}">${esc(h)}<small>${n} posts</small></button>`).join('')||'<p class="note">Post with a #hashtag to start a trend.</p>'}</div></aside></div>`;badge();watchViews()}
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const id=e.target.dataset.id,p=getP(id);io.unobserve(e.target);if(!p||p.uid==me.id||seen.has(id))return;seen.add(id);S('gc_sv',[...seen].slice(-500));API.view(id).catch(()=>{})}),{threshold:.6});
-const watchViews=()=>me&&document.querySelectorAll('.post[data-id]').forEach(e=>io.observe(e));
+/* views are recorded by one observer only (postact.js) through API.view (colony.js); this stays so existing callers keep working */
+const watchViews=()=>{};
 const idle=()=>!document.activeElement.matches('input,textarea,select');
 function start(){unsub.forEach(f=>f&&f());unsub=[];if(!me){posts=[];notes=[];return}
 unsub=[API.watch(p=>{posts=p;if(me&&view!='hive'&&idle())draw();if(openId&&!document.activeElement.matches('#ci'))mod()}),API.watchN(me.id,n=>{notes=n;badge();if(view=='alerts'&&idle())draw()})]}
@@ -54,5 +54,3 @@ case'exp':{const j=new Blob([JSON.stringify({profile:me,posts:posts.filter(p=>p.
 case'delacc':if(confirm('Permanently delete your account, habits and posts? This cannot be undone.')){await API.del();me=null;start();draw()}break;
 case'out':API.out();me=null;sett=false;start();draw();break}}catch(x){bad(x)}});
 boot();
-
-  
