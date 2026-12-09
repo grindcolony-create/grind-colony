@@ -1,4 +1,4 @@
-const KEY='AIzaSyBOhzK-7LoA1QIfb83XV_0b8JCWG2e_Fcc',PID='grind-colony-eu',LIMIT=20;
+const PID='grind-colony-eu',LIMIT=20;
 const SYS='You are Buzz, a friendly bee assistant inside the Grind Colony habit and organizer app. Help with simple tasks about habits, planning, studying, work, small business and money tracking. Be warm, practical and brief (under 120 words). Use plain text with no markdown symbols, except lines that start with "- " when listing. If asked about something unrelated or harmful, politely say you only help with habits, planning and everyday tasks. Reply in the same language as the user.';
 const cut=(s,n)=>String(s==null?'':s).slice(0,n);
 const P={
@@ -9,6 +9,7 @@ const P={
 };
 const j=(o,s)=>new Response(JSON.stringify(o),{status:s||200,headers:{'content-type':'application/json'}});
 export async function onRequestPost({request,env}){
+ const KEY=env.FIREBASE_API_KEY;if(!KEY)return j({error:'Server is not set up yet.'},500);
  const tok=(request.headers.get('Authorization')||'').replace('Bearer ','');
  if(!tok)return j({error:'Please sign in first.'},401);
  let body;try{body=await request.json()}catch(e){return j({error:'Bad request.'},400)}
