@@ -55,3 +55,6 @@ time{color:var(--mu);font-size:13px;margin-left:auto}.pb{cursor:pointer}.pb p{ma
 body{padding-top:env(safe-area-inset-top,0);padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
 @media(max-width:900px){.side{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
 .standalone body{overscroll-behavior-y:none}
+html[data-t=dark] .bzc{background:var(--cd);color:var(--tx);border-top:1px solid var(--ln)}
+html[data-t=dark] .bzc h2{color:var(--tx)}
+html[data-t=dark] .bzs{background:rgba(0,0,0,.65)}
