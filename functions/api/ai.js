@@ -22,5 +22,6 @@ export async function onRequestPost({request,env}){
  if(n>=LIMIT)return j({error:'You have used all '+LIMIT+' AI helps for today. Come back tomorrow.'},429);
  const u=await fetch(doc+'?updateMask.fieldPaths=n',{method:'PATCH',headers:H,body:JSON.stringify({fields:{n:{integerValue:String(n+1)}}})});
  if(!u.ok)return j({error:'You have used all your AI helps for today. Come back tomorrow.'},429);
- try{const r=await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fp8-fast',{messages:[{role:'system',content:SYS},{role:'user',content:P[body.task](body)}],max_tokens:300,temperature:.6});
+ const H2=body.task=='ask'&&Array.isArray(body.history)?body.history.slice(-8).filter(m=>m&&(m.role=='user'||m.role=='assistant')).map(m=>({role:m.role,content:cut(m.content,600)})):[];
+ try{const r=await env.AI.run('@cf/meta/llama-3.1-8b-instruct-fp8-fast',{messages:[{role:'system',content:SYS},...H2,{role:'user',content:P[body.task](body)}],max_tokens:300,temperature:.6});
   return j({reply:cut(r.response,1200),left:LIMIT-n-1})}catch(e){return j({error:'Buzz is resting. Please try again in a bit.'},502)}}
