@@ -1,260 +1,50 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grind Colony – Build daily</title>
-<link rel="icon" href="logo.jpg">
-<meta name="theme-color" content="#0B2A5B">
- <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="logo.jpg"><script src="pwa.js" defer></script><script src="roles.js" defer></script>
- <script src="extras.js" defer></script>
- <script src="polish.js" defer></script>
- <script src="v2.js" defer></script>
- <script src="habits.js" defer></script>
- <script src="grow.js" defer></script>
- <script src="pro.js" defer></script>
- <script src="home.js" defer></script>
- <script src="compete.js" defer></script>
- <script src="polish2.js" defer></script>
- <script src="win.js" defer></script>
- <script src="photos.js" defer></script>
- <script src="buzz.js" defer></script>
- <script src="final.js" defer></script>
- <script src="social.js" defer></script>
- <script src="searchbar.js" defer></script>
-
-<style>
-:root{--navy:#0B2A5B;--blue:#1E6FD9;--sky:#4FB3F5;--ice:#EEF5FD;--line:#D7E4F4;--red:#E5252A;--yel:#FFC72C;--ink:#0D0D0D;--mut:#5B7090}
-*{box-sizing:border-box;margin:0}
-body{font:16px/1.45 Outfit,system-ui,sans-serif;background:var(--ice);color:var(--navy)}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-.btn{background:var(--ink);color:var(--yel);font-weight:600;padding:11px 20px;border-radius:999px;box-shadow:0 3px 0 var(--red);transition:transform .1s,box-shadow .1s}
-.btn:active{transform:translateY(3px);box-shadow:none}
-.btn.sm{padding:6px 14px}
-.auth{max-width:380px;margin:0 auto;padding:36px 20px;display:grid;gap:14px}
-.auth .lg{width:230px;margin:0 auto;mix-blend-mode:multiply}
-.tabs{display:flex;background:#fff;border-radius:999px;padding:4px;border:1px solid var(--line)}
-.tabs button{flex:1;padding:9px;border-radius:999px;font-weight:600;color:var(--mut)}
-.tabs .on{background:var(--navy);color:#fff}
-label{display:grid;gap:4px;font-weight:500;font-size:14px}
-input,select,textarea{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%}
-.err{color:var(--red);min-height:20px;font-size:14px}.note{color:var(--mut);font-size:13px;text-align:center}
-.shell{display:grid;grid-template-columns:230px minmax(0,600px) 260px;gap:24px;justify-content:center;padding:0 16px}
-.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:20px 0}
-.lg2{width:170px;mix-blend-mode:multiply;margin-bottom:14px}
-.nv{text-align:left;padding:12px 16px;border-radius:12px;font-weight:600;font-size:18px}
-.nv.on{background:var(--navy);color:#fff}.nv:hover:not(.on){background:#fff}
-.side .btn{margin-top:14px}
-.mid{padding:20px 0 90px;display:grid;gap:14px;align-content:start}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
-h1{font-size:26px;font-weight:700}h2{font-size:17px}
-.priv{display:inline-block;background:var(--ink);color:var(--yel);font-size:12px;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
-.stats b{display:block;font-size:30px;line-height:1}.stats span{font-size:13px;color:var(--mut)}
-.comb{margin:14px auto 4px;max-width:340px}
-.r{display:flex;gap:3px;margin-top:-3.2%}.r:first-child{margin-top:0}.r:nth-child(even){padding-left:7%}
-.c{flex:0 0 13%;aspect-ratio:1/1.12;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line);position:relative}
-.c.l1{background:var(--sky)}.c.l2{background:var(--yel)}
-.c.today::after{content:'';position:absolute;inset:40%;border-radius:50%;background:var(--ink)}
-.hb{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.hb span{flex:1;font-weight:500}.hb small{color:var(--mut)}
-.tick{width:32px;height:36px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--line)}
-.tick.on{background:var(--yel)}.tick.on::after{content:'✓';font-weight:700;color:var(--ink)}
-.x{color:var(--mut);font-size:22px;padding:0 6px}
-.add{display:flex;gap:8px;margin-top:10px}
-.tabs2{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:-4px}
-.tabs2 button{padding:10px 12px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
-.tabs2 .on{color:var(--navy);border-color:var(--blue)}
-.comp textarea{border:0;resize:none;min-height:80px;font-size:18px;padding:4px}
-.comp .bar{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.pick{padding:8px 14px;border:1px solid var(--line);border-radius:999px;font-weight:500;font-size:14px;cursor:pointer}
-.th{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.th div{position:relative}.th img{width:64px;height:64px;object-fit:cover;border-radius:10px}
-.th button{position:absolute;top:-6px;right:-6px;background:var(--ink);color:var(--yel);border-radius:50%;width:20px;height:20px;line-height:20px;font-size:14px}
-.post{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.via{font-size:13px;color:var(--mut);margin:0 0 6px 52px;font-weight:500}
-.row{display:flex;gap:12px}.col{display:flex;flex-direction:column;align-items:center;gap:4px}
-.av{width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--yel);display:grid;place-items:center;font-weight:700;flex:none}
-.thr{flex:1;width:2px;background:var(--line);border-radius:2px;min-height:10px}
-.bd{flex:1;min-width:0}.bd header{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.role{background:var(--ice);color:var(--blue);font-size:12px;padding:1px 8px;border-radius:6px;font-weight:600}
-time{color:var(--mut);font-size:13px;margin-left:auto}
-.bd>p{margin:4px 0 8px;white-space:pre-wrap;word-wrap:break-word}
-.g{display:grid;gap:3px;border-radius:14px;overflow:hidden;margin-bottom:8px}.g img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3}
-.g2,.g3,.g4{grid-template-columns:1fr 1fr}.g3 img:first-child{grid-row:span 2;aspect-ratio:auto}
-.acts{display:flex;gap:8px}
-.a{padding:7px 16px;border-radius:999px;font-weight:600;font-size:14px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
-.a.like.on{background:var(--red);border-color:var(--red);color:#fff}
-.a.rs.on{background:var(--yel);border-color:var(--yel)}
-.a.cm.on{background:var(--ink);color:var(--yel)}
-.cms{margin-top:10px;display:grid;gap:6px;font-size:15px}.cin{display:flex;gap:8px}
-.rail{padding-top:28px;position:sticky;top:0;align-self:start;display:grid;gap:14px}
-.empty{text-align:center;color:var(--mut);padding:28px}
-.av img,img.av{object-fit:cover}.fol{padding:2px 12px;border:1.5px solid var(--ink);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink)}.fol.on{background:var(--ink);color:var(--yel)}
-.big{width:84px;height:84px;font-size:32px}.pro{display:flex;gap:16px;align-items:center}
-.nt{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.nt:first-child{border:0}.dot{width:9px;height:9px;border-radius:50%;background:var(--red);flex:none}.lnk{color:var(--blue);font-weight:600;text-decoration:underline;justify-self:start}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.seg{display:flex;background:var(--ice);border-radius:999px;padding:3px;margin-bottom:12px}.seg button{flex:1;padding:8px;border-radius:999px;font-weight:600}.seg .on{background:var(--ink);color:var(--yel)}
-.bar{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:8px;margin-top:8px;font-size:14px}.bar i{height:10px;border-radius:6px;background:var(--yel);justify-self:start}.stats.sm b{font-size:19px}
-@media(max-width:900px){.shell{grid-template-columns:1fr;padding:0 12px}.rail,.lg2,.side .btn{display:none}
-.side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;background:#fff;border-top:1px solid var(--line);padding:6px;z-index:5}
-.nv{flex:1;text-align:center;font-size:13px;padding:10px 2px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<script>
-addEventListener('error',e=>{document.body.insertAdjacentHTML('afterbegin','<pre style="padding:12px;color:red;white-space:pre-wrap">'+e.message+'</pre>')});
-setTimeout(()=>{if(!document.querySelector('#app').innerHTML)document.body.insertAdjacentHTML('afterbegin','<pre style="padding:12px;color:red">Page did not start. firebase is '+typeof firebase+'</pre>')},5000);
-</script>
- <div id="app"></div>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grind Colony</title>
+<link rel="icon" href="logo.jpg"><meta name="theme-color" content="#0B2A5B">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grind Colony"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>document.documentElement.dataset.t=localStorage.t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app"></div><div id="mod" hidden></div><div id="al" hidden></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app1.js?v=19" defer></script>
+<script src="app2.js?v=18" defer></script>
+<script src="auth2.js?v=1" defer></script>
+<script src="app3.js?v=20" defer></script>
+<script src="userprofile.js?v=1" defer></script>
+<script src="fixes.js?v=18" defer></script>
+<script src="buzz.js?v=18" defer></script>
+<script src="searchbar.js?v=18" defer></script>
+<script src="live.js?v=21" defer></script>
+<script src="colony.js?v=3" defer></script>
+<script src="postact.js?v=2" defer></script>
+<script src="profiles.js?v=18" defer></script>
+<script src="engage.js?v=1" defer></script>
+<script src="back.js?v=18" defer></script>
+<script src="pwa.js?v=18" defer></script>
+<script src="report.js?v=18" defer></script>
 <script>
-const FB={apiKey:"AIzaSyB1BFfB1fBTdujtquhpcvd_8kachFmZQ2c",authDomain:"grind-colony-7defd.firebaseapp.com",projectId:"grind-colony-7defd",storageBucket:"grind-colony-7defd.firebasestorage.app",messagingSenderId:"530375923026",appId:"1:530375923026:web:99751367e4636f59b6d68b"};
-const LIVE=!!FB.apiKey,$=s=>document.querySelector(s),app=$('#app');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const L=(k,d)=>JSON.parse(localStorage.getItem(k)||d),S=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let fa,fs,bus=()=>{},nbus=()=>{};
-if(LIVE){firebase.initializeApp(FB);fa=firebase.auth();fs=firebase.firestore()}
-const FV=()=>firebase.firestore.FieldValue;
-const emailOf=async u=>{if(u.includes('@'))return u;const d=await fs.doc('usernames/'+u.toLowerCase()).get();if(!d.exists)throw Error('Username or password is wrong.');return d.data().email};
-const API={
- async signUp(u,p,role,email){if(LIVE){if((await fs.doc('usernames/'+u.toLowerCase()).get()).exists)throw Error('That username is taken. Try another.');const c=await fa.createUserWithEmailAndPassword(email,p),m={id:c.user.uid,username:u,role,habits:[],following:[],photo:''};await fs.doc('usernames/'+u.toLowerCase()).set({email,uid:m.id});await fs.doc('users/'+m.id).set(m);return m}
-  const us=L('gc_u','{}');if(us[u.toLowerCase()])throw Error('That username is taken. Try another.');
-  const m={id:'u'+Date.now(),username:u,role,email,habits:[],following:[],photo:'',pw:p};us[u.toLowerCase()]=m;S('gc_u',us);S('gc_s',m.id);return m},
- async signIn(u,p){if(LIVE){const c=await fa.signInWithEmailAndPassword(await emailOf(u),p);return(await fs.doc('users/'+c.user.uid).get()).data()}
-  const m=Object.values(L('gc_u','{}')).find(x=>x.username.toLowerCase()==u.toLowerCase()||(x.email||'').toLowerCase()==u.toLowerCase());if(!m||m.pw!==p)throw Error('Username or password is wrong.');S('gc_s',m.id);return m},
- restore(){if(LIVE)return new Promise(r=>fa.onAuthStateChanged(async u=>r(u?(await fs.doc('users/'+u.uid).get()).data():null)));
-  return Promise.resolve(Object.values(L('gc_u','{}')).find(m=>m.id===L('gc_s','null'))||null)},
- saveMe(m){if(LIVE)return fs.doc('users/'+m.id).set(m);const us=L('gc_u','{}');us[m.username.toLowerCase()]=m;S('gc_u',us)},
- out(){LIVE?fa.signOut():S('gc_s',null)},
- async reset(u){if(!LIVE)throw Error('Password reset emails work once Firebase is connected.');try{await fa.sendPasswordResetEmail(await emailOf(u))}catch(e){}},
- watchN(id,cb){if(LIVE)return fs.collection('notes').where('to','==',id).limit(80).onSnapshot(q=>cb(q.docs.map(d=>({id:d.id,...d.data()}))));nbus=()=>cb(L('gc_n','[]').filter(n=>n.to==id));nbus()},
- note(n){if(LIVE)return fs.collection('notes').add(n);const a=L('gc_n','[]');a.push({...n,id:'n'+Date.now()+Math.random()});S('gc_n',a);nbus()},
- readAll(ids){if(LIVE){const b=fs.batch();ids.forEach(i=>b.update(fs.doc('notes/'+i),{read:true}));return b.commit()}const a=L('gc_n','[]');a.forEach(n=>{if(ids.includes(n.id))n.read=true});S('gc_n',a);nbus()},
- watch(cb){if(LIVE)return fs.collection('posts').orderBy('ts','desc').limit(60).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))));
-  bus=()=>cb(L('gc_p','[]'));bus()},
- add(p){if(LIVE)return fs.collection('posts').add(p);const a=L('gc_p','[]');a.unshift({...p,id:'p'+Date.now()});S('gc_p',a);bus()},
- patch(id,op){if(LIVE){const f=FV(),o={like:f.arrayUnion(op.uid),unlike:f.arrayRemove(op.uid)};
-   return fs.doc('posts/'+id).update(op.k=='c'?{comments:f.arrayUnion(op.c)}:op.k=='r'?{reshares:f.arrayUnion(op.uid)}:{likes:o[op.k]})}
-  const a=L('gc_p','[]'),p=a.find(x=>x.id==id);if(!p)return;
-  if(op.k=='c')p.comments.push(op.c);else if(op.k=='r')p.reshares.push(op.uid);
-  else p.likes=op.k=='like'?[...p.likes,op.uid]:p.likes.filter(x=>x!=op.uid);S('gc_p',a);bus()}
-};
-if(!LIVE&&!localStorage.gc_p)S('gc_p',[
- {id:'s1',uid:'s',username:'ada_builds',role:'Business owner',text:'Day 41 of sending one customer follow-up before 10am. Revenue is up 12% this month. #BuildDaily',imgs:[],ts:Date.now()-36e5*3,likes:[],reshares:[],comments:[]},
- {id:'s2',uid:'s',username:'kofi',role:'Student',text:'Finished 3 study blocks today. 9-day streak.',imgs:[],ts:Date.now()-36e5*9,likes:[],reshares:[],comments:[]}]);
-
-let me=null,posts=[],view='hive',flt='all',imgs=[],draft='',open={},mt='out',mode='in',notes=[],unsub=[];
-const dk=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return dk(d)},today=()=>back(0);
-const done=k=>me.habits.filter(h=>h.log[k]).length;
-function streak(){let n=0,i=done(today())?0:1;while(me.habits.length&&done(back(i))){n++;i++}return n}
-function hs(h){let n=0,i=h.log[today()]?0:1;while(h.log[back(i)]){n++;i++}return n}
-const ago=t=>{const m=(Date.now()-t)/6e4;return m<1?'now':m<60?~~m+'m':m<1440?~~(m/60)+'h':~~(m/1440)+'d'};
-const ROLES=['Student','Salary earner','Business owner'];
-const AM=['Drink water first thing','Work out for 20 minutes','Check emails and calendar','Plan your top 3 tasks','Read or learn for 15 minutes','Pray, meditate or reflect','Eat a proper breakfast','Review your goals'];
-const CUR=['USD','EUR','GBP','NGN','GHS','KES','ZAR','EGP','MAD','XOF','UGX','TZS','RWF','ETB','INR','PKR','BDT','AED','SAR','CAD','AUD','NZD','BRL','MXN','CNY','JPY','SGD','PHP','IDR','TRY','CHF'];
-const OUT=['Food','Transport','Bills','Rent','Business costs','Learning','Savings','Other'],INC=['Salary','Business sales','Side income','Gift','Other'];
-let fx=L('gc_fx','null');
-if(!fx||Date.now()-fx.t>864e5)fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json()).then(j=>{if(j.rates){fx={t:Date.now(),r:j.rates};S('gc_fx',fx);if(me&&view=='money'&&!document.activeElement.matches('input,textarea,select'))draw()}}).catch(()=>{});
-const cv=(a,f,t)=>f==t?a:(fx&&fx.r[f]&&fx.r[t])?a/fx.r[f]*fx.r[t]:null;
-const fmt=(n,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(n)}catch(e){return c+' '+n.toFixed(2)}};
-const mo=()=>me.money||(me.money={base:'USD',tx:[]});
-const fl=()=>me.following||[],av=(n,ph,c='')=>ph?`<img class="av ${c}" src="${ph}" alt="">`:`<b class="av ${c}">${esc(n[0].toUpperCase())}</b>`;
-const ping=(p,type)=>p.uid!=me.id&&API.note({to:p.uid,from:me.id,fromName:me.username,type,postId:p.id,ts:Date.now(),read:false});
-const mark=()=>{const u=notes.filter(n=>!n.read).map(n=>n.id);if(u.length)API.readAll(u)};
-
-function authView(){return`<main class="auth"><img class="lg" src="logo.jpg" alt="Grind Colony">
-<div class="tabs"><button data-a="mode" data-v="in" class="${mode=='in'?'on':''}">Sign in</button><button data-a="mode" data-v="up" class="${mode=='up'?'on':''}">Create account</button></div>
-<label>${mode=='in'?'Username or email':'Username'}<input id="u" autocomplete="username" maxlength="${mode=='in'?60:20}"></label>${mode=='up'?'<label>Email (used to reset your password)<input id="e" type="email" autocomplete="email"></label>':''}
-<label>Password<input id="p" type="password" autocomplete="${mode=='in'?'current-password':'new-password'}"></label>
-${mode=='up'?`<label>I am a<select id="r">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select></label>`:''}
-<p class="err" role="alert"></p>${mode=='in'?'<button class="lnk" data-a="forgot">Forgot password?</button>':''}<button class="btn" data-a="go">${mode=='in'?'Sign in':'Create account'}</button>
-<p class="note">${LIVE?'Your habits stay private. You choose what to share.':'Demo mode: data stays in this browser.'}</p></main>`}
-
-function hiveView(){const rem=AM.filter(x=>!me.habits.some(h=>h.name==x)),t=today(),n=me.habits.length,d=done(t),w=[...Array(7)].reduce((a,_,i)=>a+done(back(i)),0);
- const cells=[...Array(28)].map((_,i)=>{const k=back(27-i),c=done(k);return`<i class="c l${!n||!c?0:c<n?1:2} ${k==t?'today':''}" title="${k}"></i>`});
- return`<div><h1>My hive<span class="priv">Only you see this</span></h1></div>
-<div class="card"><div class="stats"><div><b>${d}/${n}</b><span>done today</span></div><div><b>${streak()}</b><span>day streak</span></div><div><b>${n?Math.round(w/(n*7)*100):0}%</b><span>this week</span></div></div>
-<div class="comb" aria-label="Last 28 days">${[0,1,2,3].map(r=>`<div class="r">${cells.slice(r*7,r*7+7).join('')}</div>`).join('')}</div>
-<p class="note">Honey cell = every habit done. Blue = some. Dot = today.</p></div>
-<div class="card"><h2>Morning routine</h2><p class="note" style="text-align:left;margin:4px 0 10px">Tap to add. Win the first hour and the day follows.</p>${rem.length?`<div class="chips">${rem.map(x=>`<button class="pick" data-a="am" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div><button class="btn sm" data-a="amall" style="margin-top:12px">Add full routine</button>`:'<p class="note" style="text-align:left">Full routine added. Tick them off each morning.</p>'}</div>
-<div class="card"><h2>Today’s habits</h2>${n?me.habits.slice().sort((a,b)=>!!b.am-!!a.am).map(h=>`<div class="hb"><button class="tick ${h.log[t]?'on':''}" data-a="tick" data-v="${h.id}" aria-label="Mark ${esc(h.name)} done"></button><span>${esc(h.name)}${h.am?' <em class="role">Morning</em>':''}</span><small>${hs(h)}d</small><button class="x" data-a="del" data-v="${h.id}" aria-label="Remove ${esc(h.name)}">×</button></div>`).join(''):'<p class="empty">No habits yet. Add the first one you will repeat daily.</p>'}
-<div class="add"><input id="nh" maxlength="50" placeholder="e.g. Study 2 hours, Save ₦1,000, Call 5 leads"><button class="btn sm" data-a="add">Add habit</button></div></div>
-<button class="btn" data-a="share">Share today’s progress</button>`}
-
-function postView(p){const lk=(p.likes||[]).includes(me.id),rs=(p.reshares||[]).includes(me.id),cm=p.comments||[];
- return`<article class="post">${p.via?`<div class="via">⟲ ${esc(p.via)} reshared</div>`:''}<div class="row"><div class="col">${av(p.username,p.uid==me.id?me.photo:p.ph)}<i class="thr"></i></div><div class="bd">
-<header><strong>${esc(p.username)}</strong><span class="role">${esc(p.role)}</span>${p.uid!=me.id?`<button class="fol ${fl().includes(p.uid)?'on':''}" data-a="fol" data-v="${p.uid}">${fl().includes(p.uid)?'Following':'Follow'}</button>`:''}<time>${ago(p.ts)}</time></header><p>${esc(p.text)}</p>
-${p.imgs&&p.imgs.length?`<div class="g g${p.imgs.length}">${p.imgs.map(s=>`<img src="${s}" alt="Progress photo">`).join('')}</div>`:''}
-<div class="acts"><button class="a like ${lk?'on':''}" data-a="like" data-v="${p.id}">♥ ${(p.likes||[]).length}</button><button class="a rs ${rs?'on':''}" data-a="rs" data-v="${p.id}">⟲ ${(p.reshares||[]).length}</button><button class="a cm ${open[p.id]?'on':''}" data-a="cm" data-v="${p.id}">Comment ${cm.length}</button></div>
-${open[p.id]?`<div class="cms">${cm.map(c=>`<div><b>${esc(c.u)}</b> ${esc(c.t)}</div>`).join('')}<div class="cin"><input id="c${p.id}" maxlength="280" placeholder="Write a comment"><button class="btn sm" data-a="send" data-v="${p.id}">Post</button></div></div>`:''}</div></div></article>`}
-
-function colonyView(){const f=posts.filter(p=>flt=='all'||(flt=='fol'&&(fl().includes(p.uid)||fl().includes(p.by)))||(flt=='path'&&p.role==me.role)||(flt=='mine'&&(p.by||p.uid)==me.id));
- return`<div class="tabs2">${[['all','Everyone'],['fol','Following'],['path','My path'],['mine','Mine']].map(([k,t])=>`<button class="${flt==k?'on':''}" data-a="flt" data-v="${k}">${t}</button>`).join('')}</div>
-<div class="card comp"><textarea id="d" maxlength="500" placeholder="What did you build today?">${esc(draft)}</textarea>
-<div class="th">${imgs.map((s,i)=>`<div><img src="${s}" alt=""><button data-a="rm" data-v="${i}" aria-label="Remove photo">×</button></div>`).join('')}</div>
-<div class="bar"><label class="pick" ${imgs.length>=4?'hidden':''}>Add photos (${imgs.length}/4)<input id="f" type="file" accept="image/*" multiple hidden></label><button class="btn sm" data-a="post">Post progress</button></div></div>
-${f.length?f.map(postView).join(''):`<p class="empty">${flt=='fol'?'Follow people from their posts to fill this feed.':'Nothing here yet. Share the first win.'}</p>`}`}
-
-function meView(){return`<div class="card"><div class="pro">${av(me.username,me.photo,'big')}<div><h1>${esc(me.username)}</h1><span class="role">${esc(me.role)}</span><p class="note" style="text-align:left">Following ${fl().length}</p></div></div>
-<p style="margin:12px 0"><label class="pick" style="display:inline-block">${me.photo?'Change photo':'Add profile photo'}<input id="pf" type="file" accept="image/*" hidden></label></p>
-<p class="note" style="text-align:left;margin-bottom:10px">Your hive is private. Only posts you share appear in the colony.</p><button class="btn sm" data-a="out">Sign out</button></div>`+posts.filter(p=>(p.by||p.uid)==me.id).map(postView).join('')}
-function moneyView(){const m=mo(),b=m.base,mon=today().slice(0,7),tx=m.tx.filter(x=>x.d.slice(0,7)==mon);let inc=0,out=0,miss=0;const cats={};
- tx.forEach(x=>{const v=cv(x.a,x.c,b);if(v==null){miss++;return}if(x.t=='in')inc+=v;else{out+=v;cats[x.k]=(cats[x.k]||0)+v}});
- const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5),opt=a=>a.map(c=>`<option>${c}</option>`).join('');
- return`<h1>Money<span class="priv">Only you see this</span></h1>
-<div class="card"><label>My main currency<select id="bc">${CUR.map(c=>`<option ${c==b?'selected':''}>${c}</option>`).join('')}</select></label>
-<div class="stats sm" style="margin-top:14px"><div><b>${fmt(inc,b)}</b><span>earned this month</span></div><div><b>${fmt(out,b)}</b><span>spent</span></div><div><b>${fmt(inc-out,b)}</b><span>left</span></div></div>
-${miss?`<p class="note" style="margin-top:8px">${miss} entries in other currencies are not counted yet. They need live exchange rates, which could not load.</p>`:''}
-${top.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${Math.max(4,Math.round(v/out*100))}%"></i><b>${fmt(v,b)}</b></div>`).join('')}</div>
-<div class="card"><div class="seg"><button class="${mt=='out'?'on':''}" data-a="mt" data-v="out">Spent</button><button class="${mt=='in'?'on':''}" data-a="mt" data-v="in">Earned</button></div>
-<div class="add"><input id="ma" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount"><select id="mc">${CUR.map(c=>`<option ${c==b?'selected':''}>${c}</option>`).join('')}</select></div>
-<div class="add"><select id="mk">${opt(mt=='out'?OUT:INC)}</select><input id="mn" maxlength="60" placeholder="Note (optional)"></div>
-<button class="btn" style="margin-top:12px" data-a="madd">Add ${mt=='out'?'spending':'income'}</button></div>
-<div class="card"><h2>Recent entries</h2>${m.tx.length?[...m.tx].reverse().slice(0,30).map(x=>`<div class="hb"><span>${esc(x.k)}${x.n?': '+esc(x.n):''}<br><small>${x.d}</small></span><b style="color:${x.t=='in'?'var(--blue)':'var(--red)'}">${x.t=='in'?'+':'−'}${fmt(x.a,x.c)}</b><button class="x" data-a="mdel" data-v="${x.id}" aria-label="Delete entry">×</button></div>`).join(''):'<p class="empty">No entries yet. Add what you earn and spend, in any currency.</p>'}</div>
-<p class="note"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>, updated daily.</p>`}
-function alertsView(){const T={like:'liked your post',reshare:'reshared your post',comment:'commented on your post',follow:'started following you'},a=[...notes].sort((x,y)=>y.ts-x.ts);
- return`<h1>Alerts</h1><div class="card">${a.length?a.map(n=>`<div class="nt">${n.read?'':'<i class="dot"></i>'}<span style="flex:1"><b>${esc(n.fromName)}</b> ${T[n.type]||'sent an alert'}</span><time>${ago(n.ts)}</time></div>`).join(''):'<p class="empty">No alerts yet. Likes, reshares, comments and new followers show up here.</p>'}</div>`}
- function draw(){if(!me){app.innerHTML=authView();return}
- const un=notes.filter(n=>!n.read).length,body=view=='hive'?hiveView():view=='colony'?colonyView():view=='alerts'?alertsView():view=='money'?moneyView():meView();
- app.innerHTML=`<div class="shell"><nav class="side"><img class="lg2" src="logo.jpg" alt="Grind Colony">${[['hive','My hive'],['colony','Colony'],['alerts','Alerts'+(un?` (${un})`:'')],['money','Money'],['me','Profile']].map(([k,t])=>`<button class="nv ${view==k?'on':''}" data-a="view" data-v="${k}">${t}</button>`).join('')}<button class="btn" data-a="share">Share progress</button></nav>
-<section class="mid">${body}</section><aside class="rail"><div class="card"><h2>Colony today</h2><p class="note" style="text-align:left">${posts.filter(p=>Date.now()-p.ts<864e5).length} progress posts in the last 24 hours.</p></div><div class="card"><h2>Daily question</h2><p>What is the one thing you will finish before tonight?</p></div></aside></div>`}
-
-function start(){unsub.forEach(f=>f&&f());unsub=[];if(!me){posts=[];notes=[];return}
- const idle=()=>!document.activeElement.matches('input,textarea');
- unsub=[API.watch(p=>{posts=p;if(me&&view!='hive'&&idle())draw()}),API.watchN(me.id,n=>{notes=n;if(me&&idle())draw()})]}
-async function boot(){me=await API.restore();start();draw()}
-const bad=e=>{const m=(e.code||'').startsWith('auth/')?(e.code=='auth/email-already-in-use'?'That email already has an account.':e.code=='auth/weak-password'?'Password needs at least 6 characters.':'Username or password is wrong.'):e.message,el=$('.err');el?(el.style.color='',el.textContent=m):alert(m)};
-const img=(f,m=800)=>new Promise(r=>{const i=new Image;i.onload=()=>{const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.6))};i.src=URL.createObjectURL(f)});
-document.addEventListener('input',e=>{if(e.target.id=='d')draft=e.target.value});
-document.addEventListener('change',async e=>{if(e.target.id=='bc'){mo().base=e.target.value;await API.saveMe(me);draw();return}if(e.target.id=='pf'){me.photo=await img(e.target.files[0],160);await API.saveMe(me);draw();return}if(e.target.id!='f')return;for(const f of[...e.target.files].slice(0,4-imgs.length))imgs.push(await img(f));draw()});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
- try{switch(a){
- case'mode':mode=v;draw();break;
- case'go':{const u=$('#u').value.trim(),p=$('#p').value;if(mode=='up'&&!/^[a-z0-9_]{3,20}$/i.test(u))throw Error('Username: 3–20 letters, numbers or _.');if(mode=='up'&&!/^\S+@\S+\.\S+$/.test($('#e').value.trim()))throw Error('Enter a valid email so you can reset your password.');if(p.length<6)throw Error('Password needs at least 6 characters.');
-  me=await API[mode=='up'?'signUp':'signIn'](u,p,$('#r')&&$('#r').value,$('#e')&&$('#e').value.trim());view='hive';start();draw();break}
- case'view':if(view=='alerts'&&v!='alerts')mark();view=v;draw();break;
- case'tick':{const h=me.habits.find(x=>x.id==v),t=today();h.log[t]?delete h.log[t]:h.log[t]=1;await API.saveMe(me);draw();break}
- case'del':me.habits=me.habits.filter(x=>x.id!=v);await API.saveMe(me);draw();break;
- case'add':{const n=$('#nh').value.trim();if(!n)break;me.habits.push({id:Date.now()+'',name:n,log:{}});await API.saveMe(me);draw();break}
- case'share':draft=`Today: ${done(today())}/${me.habits.length} habits done. ${streak()}-day streak. #BuildDaily`;view='colony';flt='all';draw();break;
- case'flt':flt=v;draw();break;
- case'rm':imgs.splice(v,1);draw();break;
- case'post':if(!draft.trim()&&!imgs.length)break;await API.add({uid:me.id,username:me.username,role:me.role,ph:me.photo||'',text:draft.trim(),imgs,ts:Date.now(),likes:[],reshares:[],comments:[]});draft='';imgs=[];draw();break;
- case'like':{const p=posts.find(x=>x.id==v),on=(p.likes||[]).includes(me.id);await API.patch(v,{k:on?'unlike':'like',uid:me.id});if(!on)ping(p,'like');break}
- case'rs':{const p=posts.find(x=>x.id==v);if((p.reshares||[]).includes(me.id))break;const o=p.of||p.id;
-  await API.patch(o,{k:'r',uid:me.id});if(o!=p.id)await API.patch(p.id,{k:'r',uid:me.id});
-  ping(p,'reshare');await API.add({uid:p.uid,username:p.username,role:p.role,ph:p.ph||'',text:p.text,imgs:p.imgs||[],via:me.username,by:me.id,of:o,ts:Date.now(),likes:[],reshares:[],comments:[]});break}
- case'cm':open[v]=!open[v];draw();break;
- case'send':{const t=$('#c'+v).value.trim();if(t){open[v]=true;const p=posts.find(x=>x.id==v);await API.patch(v,{k:'c',c:{u:me.username,t,ts:Date.now()}});ping(p,'comment')}break}
- case'am':me.habits.push({id:Date.now()+'',name:v,log:{},am:1});await API.saveMe(me);draw();break;
- case'amall':{AM.filter(x=>!me.habits.some(h=>h.name==x)).forEach((x,i)=>me.habits.push({id:Date.now()+'-'+i,name:x,log:{},am:1}));await API.saveMe(me);draw();break}
- case'mt':mt=v;draw();break;
- case'madd':{const a=parseFloat($('#ma').value);if(!(a>0))throw Error('Enter an amount above 0.');mo().tx.push({id:Date.now()+'',t:mt,a,c:$('#mc').value,k:$('#mk').value,n:$('#mn').value.trim(),d:today()});await API.saveMe(me);draw();break}
- case'mdel':mo().tx=mo().tx.filter(x=>x.id!=v);await API.saveMe(me);draw();break;
- case'forgot':{const u=$('#u').value.trim();if(!u)throw Error('Type your username or email first.');await API.reset(u);const e=$('.err');e.style.color='var(--blue)';e.textContent='If that account exists, a reset link is on its way.';break}
- case'fol':{const on=fl().includes(v);me.following=on?fl().filter(x=>x!=v):[...fl(),v];await API.saveMe(me);if(!on)API.note({to:v,from:me.id,fromName:me.username,type:'follow',ts:Date.now(),read:false});draw();break}
- case'out':API.out();me=null;start();draw();break}}catch(x){bad(x)}});
-boot();
-</script></body></html>
- 
+/* Grind Colony page keeper: stays on the same page after a refresh (works on its own, even if another script is stale) */
+(function(){
+var OK=['hive','colony','alerts','money','me'],K='gc_pg',touched=false,done=false;
+function g(f){try{return f()}catch(e){}}
+function saved(){var h=(location.hash||'').slice(1);if(OK.indexOf(h)>-1)return h;
+ var s=g(function(){return localStorage.getItem(K)})||g(function(){return sessionStorage.getItem(K)});return OK.indexOf(s)>-1?s:null}
+['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,function(){touched=true},{capture:true,passive:true})});
+function save(){if(typeof me=='undefined'||!me||OK.indexOf(view)<0)return;
+ g(function(){localStorage.setItem(K,view)});g(function(){sessionStorage.setItem(K,view)});
+ g(function(){if(location.hash!=='#'+view)history.replaceState(null,'','#'+view)})}
+setInterval(function(){
+ if(typeof me=='undefined'||!me)return;
+ if(!done){done=true;var s=saved();if(s&&!touched&&s!==view){view=s;try{draw()}catch(e){}}}
+ save()},300);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save()});
+})();
+</script>
+</body></html>
